@@ -1,26 +1,85 @@
+/* Hallmark v2.0.0 — Monumental Editorial Civic Platform | Critique: High-contrast crimson/coral/cream editorial rail + condensed display + isometric anatomy figure; no generic rounded cards */
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cg-crimson: #7A0404;
+  --cg-crimson-deep: #590202;
+  --cg-crimson-rail: #960D0D;
+  --cg-coral: #F2542D;
+  --cg-coral-hover: #FF633D;
+  --cg-cream: #F5ECE0;
+  --cg-surface: #FAF4EC;
+  --cg-teal: #457B8C;
+  --cg-amber: #F2A341;
+  --cg-ink: #111111;
+  --cg-muted: #665850;
+  --cg-border: rgba(17, 17, 17, 0.14);
+  --cg-border-light: rgba(245, 236, 224, 0.22);
+
+  --status-submitted: #457B8C;
+  --status-needs-review: #F2A341;
+  --status-resolved: #2D6A4F;
+  --status-sample: #665850;
+
+  --font-display: "Impact", "Arial Narrow", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-crimson: var(--cg-crimson);
+  --color-crimson-rail: var(--cg-crimson-rail);
+  --color-coral: var(--cg-coral);
+  --color-cream: var(--cg-cream);
+  --color-surface: var(--cg-surface);
+  --color-teal: var(--cg-teal);
+  --color-amber: var(--cg-amber);
+  --color-ink: var(--cg-ink);
+  --color-muted: var(--cg-muted);
+  --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: clip;
+  background-color: var(--cg-cream);
+  color: var(--cg-ink);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Subtle chevron/zigzag background pattern inspired by Monument.tv coral panels */
+.bg-chevron-coral {
+  background-color: var(--cg-coral);
+  background-image: url("data:image/svg+xml,%3Csvg width='48' height='96' viewBox='0 0 48 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0 L24 48 L0 96 M24 0 L48 48 L24 96' fill='none' stroke='%23111111' stroke-opacity='0.07' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* Focus-visible instant ring */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cg-ink);
+  outline-offset: 2px;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
