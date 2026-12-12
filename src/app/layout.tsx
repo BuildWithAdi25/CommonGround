@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { SignalProvider } from "@/components/SignalContext";
+import { Navbar } from "@/components/Navbar";
+import { MobileNav } from "@/components/MobileNav";
+import { PageTransitionCurtain } from "@/components/PageTransitionCurtain";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "CommonGround — Turn nearby signals into collective action",
+  description:
+    "Community-powered public space intelligence for Kamala Nehru Park / Deccan, Pune. Explore Parkability comfort observations and CivicSignal issue reports.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col bg-[var(--cg-cream)] text-[var(--cg-ink)] selection:bg-[var(--cg-coral)] selection:text-[var(--cg-cream)]">
+        <SignalProvider>
+          <PageTransitionCurtain />
+          <Navbar />
+          <main className="flex-1 md:pl-14 pb-20 md:pb-0">{children}</main>
+          <footer className="md:pl-14 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-14 border-t border-white/10">
+            <div className="max-w-7xl mx-auto grid md:grid-cols-12 gap-10 items-start">
+              <div className="md:col-span-6">
+                <div className="font-display text-5xl sm:text-7xl leading-[0.84] text-[var(--cg-cream)]">
+                  COMMON
+                  <br />
+                  GROUND
+                </div>
+              </div>
+              <div className="md:col-span-6 grid sm:grid-cols-2 gap-8 text-sm">
+                <div className="space-y-2">
+                  <p className="text-xs text-[var(--cg-cream)]/60">Location</p>
+                  <p className="font-display text-lg tracking-wide">
+                    KAMALA NEHRU PARK, DECCAN, PUNE
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs text-[var(--cg-cream)]/60">Explore</p>
+                  <ul className="space-y-1 font-display text-lg tracking-wide">
+                    <li>
+                      <Link href="/explore" className="hover:text-[var(--cg-coral)] transition-colors">
+                        EXPLORE
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/parkability" className="hover:text-[var(--cg-coral)] transition-colors">
+                        PARKABILITY
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/civicsignal" className="hover:text-[var(--cg-coral)] transition-colors">
+                        CIVICSIGNAL
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/profile" className="hover:text-[var(--cg-coral)] transition-colors">
+                        PROFILE
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </footer>
+          <MobileNav />
+        </SignalProvider>
+      </body>
+    </html>
+  );
+}
