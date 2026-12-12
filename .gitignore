@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local server database & secrets
+.data/
+.env
+.env.local
+.env.*.local
+*.pem
+*.key

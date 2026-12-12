@@ -73,7 +73,20 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
     const prefs = loadPreferences();
     setPreferences(prefs);
     setSelectedCityState(prefs.preferredCity);
-    setIsLoaded(true);
+
+    // Sync bookings from backend API
+    fetch("/api/bookings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.bookings && Array.isArray(data.bookings) && data.bookings.length > 0) {
+          setBookings(data.bookings);
+          saveBookings(data.bookings);
+        }
+      })
+      .catch(() => {
+        // Fallback to localStorage seamlessly
+      })
+      .finally(() => setIsLoaded(true));
   }, []);
 
   const setSelectedCity = (city: string | null) => {
@@ -142,6 +155,24 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
       const next = [newBooking, ...prev];
       saveBookings(next);
       return next;
+    });
+
+    // Persist to backend API asynchronously
+    fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        spaceId: input.spaceId,
+        resourceId: input.resourceId,
+        visitDate: input.visitDate,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        visitorCount: input.visitorCount,
+        activity: input.activity,
+        visitorName: input.visitorDetails.name,
+      }),
+    }).catch(() => {
+      // LocalStorage fallback already saved
     });
 
     return { ok: true, booking: newBooking };
