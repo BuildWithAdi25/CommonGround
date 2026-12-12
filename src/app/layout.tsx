@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
@@ -21,8 +22,10 @@ export default function RootLayout({
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--cg-cream)] text-[var(--cg-ink)] selection:bg-[var(--cg-coral)] selection:text-[var(--cg-cream)]">
         <SignalProvider>
-          <PageTransitionCurtain />
-          <Navbar />
+          <Suspense fallback={null}>
+            <PageTransitionCurtain />
+            <Navbar />
+          </Suspense>
           <main className="flex-1 md:pl-14 pb-20 md:pb-0">{children}</main>
           <footer className="md:pl-14 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-14 border-t border-white/10">
             <div className="max-w-7xl mx-auto grid md:grid-cols-12 gap-10 items-start">
@@ -68,7 +71,9 @@ export default function RootLayout({
               </div>
             </div>
           </footer>
-          <MobileNav />
+          <Suspense fallback={null}>
+            <MobileNav />
+          </Suspense>
         </SignalProvider>
       </body>
     </html>

@@ -3,16 +3,16 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Compass, Trees, Megaphone, User } from "lucide-react";
+import { Compass, Map, CalendarCheck, Users, User } from "lucide-react";
 
 export function MobileNav() {
   const pathname = usePathname();
 
   const items = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/explore", label: "Explore", icon: Compass },
-    { href: "/parkability", label: "Parkability", icon: Trees },
-    { href: "/civicsignal", label: "Signal", icon: Megaphone },
+    { href: "/", label: "Discover", icon: Compass },
+    { href: "/explore", label: "Explore", icon: Map },
+    { href: "/visits", label: "My Visits", icon: CalendarCheck },
+    { href: "/community", label: "Community", icon: Users },
     { href: "/profile", label: "Profile", icon: User },
   ];
 

@@ -80,3 +80,56 @@ export function compressImageFile(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+import { Booking, UserPreference } from "./types";
+
+const BOOKINGS_KEY = "commonground_bookings_v1";
+const PREFS_KEY = "commonground_prefs_v1";
+
+export const DEFAULT_PREFS: UserPreference = {
+  preferredCity: null,
+  preferredLocality: null,
+  savedSpaces: [],
+  preferredActivities: [],
+};
+
+export function loadBookings(): Booking[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(BOOKINGS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Booking[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveBookings(bookings: Booking[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function loadPreferences(): UserPreference {
+  if (typeof window === "undefined") return DEFAULT_PREFS;
+  try {
+    const raw = window.localStorage.getItem(PREFS_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPreference>) };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function savePreferences(prefs: UserPreference): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore quota errors
+  }
+}

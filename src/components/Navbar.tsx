@@ -9,10 +9,10 @@ import { useSignals } from "@/components/SignalContext";
 import { AnatomyCivicRig } from "@/components/AnatomyCivicRig";
 
 const NAV_ITEMS = [
-  { href: "/", label: "HOME" },
+  { href: "/", label: "DISCOVER" },
   { href: "/explore", label: "EXPLORE" },
-  { href: "/parkability", label: "PARKABILITY" },
-  { href: "/civicsignal", label: "CIVICSIGNAL" },
+  { href: "/visits", label: "MY VISITS" },
+  { href: "/community", label: "COMMUNITY" },
   { href: "/profile", label: "PROFILE" },
 ];
 
