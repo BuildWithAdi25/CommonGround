@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 
 /**
  * Replicates the Monument.tv crimson-to-coral 0% -> 100% preloader
- * and smooth curtain wipe when switching routes.
+ * and smooth curtain wipe when switching routes, respecting reduced motion.
  */
 export function PageTransitionCurtain() {
   const pathname = usePathname();
@@ -14,31 +14,66 @@ export function PageTransitionCurtain() {
     "preloader"
   );
   const [percent, setPercent] = useState(0);
+  const preloaderDoneRef = useRef(false);
+  const prevPathRef = useRef(pathname);
 
-  // Initial 0% -> 100% preloader
+  // Initial 0% -> 100% preloader (skipped quickly under prefers-reduced-motion)
   useEffect(() => {
-    if (phase !== "preloader") return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      const doneTimer = setTimeout(() => {
+        preloaderDoneRef.current = true;
+        setPercent(100);
+        setPhase("idle");
+      }, 0);
+      return () => clearTimeout(doneTimer);
+    }
+
     let frame = 0;
-    const totalFrames = 24;
+    const totalFrames = 20;
+    let finishTimer: ReturnType<typeof setTimeout> | null = null;
     const interval = setInterval(() => {
       frame += 1;
       const next = Math.min(100, Math.round((frame / totalFrames) * 100));
       setPercent(next);
       if (next >= 100) {
         clearInterval(interval);
-        setTimeout(() => setPhase("idle"), 220);
+        finishTimer = setTimeout(() => {
+          preloaderDoneRef.current = true;
+          setPhase("idle");
+        }, 180);
       }
-    }, 24);
-    return () => clearInterval(interval);
-  }, [phase]);
+    }, 22);
+    return () => {
+      clearInterval(interval);
+      if (finishTimer) clearTimeout(finishTimer);
+    };
+  }, []);
 
-  // Brief coral curtain wipe on route change
+  // Brief coral curtain wipe on route change (scheduled via timer callbacks)
   useEffect(() => {
-    if (phase === "preloader") return;
-    setPhase("route");
-    const timer = setTimeout(() => setPhase("idle"), 360);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+    if (!preloaderDoneRef.current) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    const showTimer = setTimeout(() => {
+      setPhase("route");
+      hideTimer = setTimeout(() => setPhase("idle"), 320);
+    }, 0);
+
+    return () => {
+      clearTimeout(showTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
   }, [pathname]);
 
   const isCoral = percent >= 85 || phase === "route";
@@ -51,12 +86,24 @@ export function PageTransitionCurtain() {
           initial={{ y: 0 }}
           animate={{ y: 0 }}
           exit={{ y: "-100%" }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
           className={`fixed inset-0 z-[100] flex items-center justify-between px-6 sm:px-10 lg:px-14 pointer-events-none transition-colors duration-300 ${
             isCoral
               ? "bg-chevron-coral text-[var(--cg-cream)]"
               : "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
           }`}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 2.5rem",
+            backgroundColor: isCoral ? "#F2542D" : "#7A0404",
+            color: "#F5ECE0",
+            pointerEvents: "none",
+          }}
           aria-hidden="true"
         >
           <span className="text-xs font-sans tracking-wide opacity-80">

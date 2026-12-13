@@ -70,15 +70,20 @@ export function generateCivicDraft(params: {
   location: string;
   description: string;
   priority: PriorityLevel;
+  spaceName?: string;
 }) {
   const template =
     CATEGORY_TEMPLATES[params.category] ?? CATEGORY_TEMPLATES["Other"];
-  const cleanLocation = params.location.trim() || "Kamala Nehru Park area";
+  const cleanSpaceName = params.spaceName?.trim() || "";
+  const cleanLocation =
+    params.location.trim() || cleanSpaceName || "Selected open space";
+  const headerEn = cleanSpaceName || NEIGHBOURHOOD_NAME;
+  const headerMr = cleanSpaceName || "सार्वजनिक ठिकाण";
   const title = `${template.titlePrefix} near ${cleanLocation}`;
   const suggestedAction = template.suggestedAction;
 
   const shareTextEn = [
-    `CivicSignal — ${NEIGHBOURHOOD_NAME}`,
+    `CivicSignal — ${headerEn}`,
     `Issue: ${title}`,
     `Category: ${params.category}`,
     `Location: ${cleanLocation}`,
@@ -89,7 +94,7 @@ export function generateCivicDraft(params: {
   ].join("\n");
 
   const shareTextMr = [
-    `CivicSignal — कमला नेहरू पार्क / डेक्कन, पुणे`,
+    `CivicSignal — ${headerMr}`,
     `समस्या: ${template.mrCategory} (${cleanLocation})`,
     `प्राधान्य: ${PRIORITY_MR[params.priority]}`,
     `तपशील: ${params.description.trim()}`,

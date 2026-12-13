@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, Calendar, Compass, MapPin, Search } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  Calendar,
+  Compass,
+  CreditCard,
+  Map as MapIcon,
+  MapPin,
+  Search,
+  Users,
+} from "lucide-react";
 import { ACTIVITY_CATEGORIES, SPACE_CATEGORIES } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
 import { SpaceCard } from "@/components/SpaceCard";
@@ -12,7 +23,14 @@ import { AnatomyCivicRig } from "@/components/AnatomyCivicRig";
 
 export default function HomePage() {
   const router = useRouter();
-  const { spaces, signals, selectedCity, setSelectedCity } = useSignals();
+  const {
+    spaces,
+    signals,
+    selectedCity,
+    setSelectedCity,
+    recentCheckins,
+    liveConnected,
+  } = useSignals();
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll();
   const { scrollYProgress: heroProgress } = useScroll({
@@ -26,10 +44,45 @@ export default function HomePage() {
   const [activityQuery, setActivityQuery] = useState("");
   const [dateQuery, setDateQuery] = useState("");
 
-  const cities = Array.from(new Set(spaces.map((s) => s.city)));
-  const featuredSpaces = (
-    selectedCity ? spaces.filter((s) => s.city === selectedCity) : spaces
-  ).slice(0, 3);
+  const activeSpaces = useMemo(
+    () => spaces.filter((s) => s.listingStatus !== "paused"),
+    [spaces]
+  );
+
+  const cities = useMemo(
+    () => Array.from(new Set(activeSpaces.map((s) => s.city))),
+    [activeSpaces]
+  );
+
+  const featuredSpaces = useMemo(
+    () =>
+      (selectedCity
+        ? activeSpaces.filter((s) => s.city === selectedCity)
+        : activeSpaces
+      ).slice(0, 3),
+    [activeSpaces, selectedCity]
+  );
+
+  const networkStats = useMemo(() => {
+    const totalOccupancy = activeSpaces.reduce(
+      (sum, s) => sum + (s.currentOccupancy ?? 0),
+      0
+    );
+    const totalCapacity = activeSpaces.reduce(
+      (sum, s) => sum + (s.capacity ?? 100),
+      0
+    );
+    const latestCheckin = recentCheckins[0] ?? null;
+    const latestSpace = latestCheckin
+      ? activeSpaces.find((s) => s.id === latestCheckin.spaceId)
+      : null;
+    return {
+      totalOccupancy,
+      totalCapacity,
+      latestCheckin,
+      latestSpace,
+    };
+  }, [activeSpaces, recentCheckins]);
 
   const parkabilityCount = signals.filter(
     (s) => s.type === "observation"
@@ -68,10 +121,10 @@ export default function HomePage() {
           }}
         />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-mono uppercase tracking-widest opacity-80">
-              Location:
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-1.5 flex-wrap max-w-4xl">
+            <span className="text-xs font-mono uppercase tracking-widest opacity-80 mr-1">
+              City:
             </span>
             <button
               type="button"
@@ -82,7 +135,7 @@ export default function HomePage() {
                   : "bg-black/25 text-[var(--cg-cream)] hover:bg-black/40"
               }`}
             >
-              All Cities
+              All Cities ({cities.length})
             </button>
             {cities.map((city) => (
               <button
@@ -101,7 +154,7 @@ export default function HomePage() {
           </div>
 
           <span className="hidden sm:block text-xs font-mono tracking-widest uppercase [writing-mode:vertical-rl] text-[var(--cg-ink)] font-semibold">
-            {spaces.length} OPEN SPACES
+            {activeSpaces.length} OPEN SPACES
           </span>
         </div>
 
@@ -122,13 +175,13 @@ export default function HomePage() {
             </span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-[var(--cg-cream)]/90 max-w-2xl leading-relaxed">
-            Discover parks, open grounds, waterfronts, recreational spaces and
-            community destinations. Choose what you want to do, when you want to
-            visit, and find a space that fits.
+            Discover verified parks, waterfronts, and civic grounds across{" "}
+            {cities.length} global cities. Track live capacity, book timed slots
+            or day passes, and check in on arrival.
           </p>
         </motion.div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-4">
+        <div className="relative z-10 flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             href="/explore"
             data-cursor="EXPLORE"
@@ -137,12 +190,78 @@ export default function HomePage() {
             EXPLORE SPACES <ArrowRight className="w-5 h-5" />
           </Link>
           <Link
-            href="/explore?mode=plan"
-            data-cursor="PLAN"
-            className="inline-flex items-center gap-2 px-6 py-3.5 border border-[var(--cg-cream)]/50 text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] active:scale-[0.98] transition-all"
+            href="/explore?view=map"
+            data-cursor="MAP"
+            className="inline-flex items-center gap-2 px-6 py-3.5 border border-[var(--cg-cream)]/60 bg-black/20 text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] active:scale-[0.98] transition-all"
           >
-            PLAN YOUR VISIT <ArrowRight className="w-5 h-5" />
+            <MapIcon className="w-5 h-5" /> LIVE MAP
           </Link>
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-2 px-5 py-3.5 border border-[var(--cg-amber)]/60 text-[var(--cg-amber)] font-display text-lg tracking-wide hover:bg-[var(--cg-amber)] hover:text-[var(--cg-ink)] transition-all"
+          >
+            <CreditCard className="w-4 h-4" /> PASSES &amp; PLANS
+          </Link>
+        </div>
+      </section>
+
+      {/* LIVE OCCUPANCY & NETWORK TICKER */}
+      <section
+        aria-label="Live network occupancy ticker"
+        className="bg-[var(--cg-surface)] border-b border-[var(--cg-border)] px-6 sm:px-10 lg:px-14 py-3.5"
+      >
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-2 font-semibold text-[var(--cg-ink)]">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  liveConnected
+                    ? "bg-emerald-500 animate-pulse"
+                    : "bg-[var(--cg-amber)]"
+                }`}
+              />
+              {liveConnected ? "LIVE TELEMETRY" : "LIVE SYNC"}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[var(--cg-muted)]">
+              <Users className="w-3.5 h-3.5 text-[var(--cg-teal)]" />
+              <strong className="text-[var(--cg-ink)]">
+                {networkStats.totalOccupancy.toLocaleString("en-US")}
+              </strong>{" "}
+              / {networkStats.totalCapacity.toLocaleString("en-US")} active
+              visitors across {cities.length} cities
+            </span>
+            {networkStats.latestCheckin && networkStats.latestSpace && (
+              <span className="hidden lg:inline-flex items-center gap-1.5 text-[var(--cg-teal)]">
+                <Activity className="w-3.5 h-3.5" />
+                Latest:{" "}
+                {networkStats.latestCheckin.action === "checkin"
+                  ? "Check-in"
+                  : "Check-out"}{" "}
+                at{" "}
+                <Link
+                  href={`/spaces/${networkStats.latestSpace.id}`}
+                  className="underline font-semibold"
+                >
+                  {networkStats.latestSpace.name}
+                </Link>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Link
+              href="/explore?view=map"
+              className="underline text-[var(--cg-crimson)] hover:text-[var(--cg-coral)] font-semibold"
+            >
+              Interactive Atlas →
+            </Link>
+            <Link
+              href="/operator"
+              className="inline-flex items-center gap-1 underline text-[var(--cg-ink)] hover:text-[var(--cg-crimson)]"
+            >
+              <Building2 className="w-3.5 h-3.5" /> Host / Operator Portal
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -166,7 +285,7 @@ export default function HomePage() {
                 type="text"
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="e.g. Pune, Bengaluru, Bandra..."
+                placeholder="e.g. Pune, London, Tokyo, New York..."
                 className="w-full pl-9 pr-3 py-2.5 bg-white/10 border border-white/20 text-sm text-[var(--cg-cream)] placeholder:text-white/40"
               />
             </div>
@@ -240,16 +359,24 @@ export default function HomePage() {
               </h2>
               <p className="text-sm text-[var(--cg-muted)] mt-1">
                 {selectedCity
-                  ? `Showing open spaces in ${selectedCity} (Demo Catalogue)`
-                  : "Showing open spaces across all available cities (Demo Catalogue)"}
+                  ? `Showing live spaces in ${selectedCity}`
+                  : `Showing verified open spaces across ${cities.length} global cities`}
               </p>
             </div>
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-2 font-display text-lg text-[var(--cg-crimson)] hover:text-[var(--cg-coral)] transition-colors"
-            >
-              VIEW ALL ({spaces.length}) <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-5">
+              <Link
+                href="/explore?view=map"
+                className="inline-flex items-center gap-1.5 font-display text-lg text-[var(--cg-teal)] hover:text-[var(--cg-ink)] transition-colors"
+              >
+                <MapIcon className="w-4 h-4" /> OPEN MAP
+              </Link>
+              <Link
+                href="/explore"
+                className="inline-flex items-center gap-2 font-display text-lg text-[var(--cg-crimson)] hover:text-[var(--cg-coral)] transition-colors"
+              >
+                VIEW ALL ({activeSpaces.length}) <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
@@ -294,6 +421,20 @@ export default function HomePage() {
               Parkability tracks comfort and accessibility on the ground;
               CivicSignal structures issues for community follow-through.
             </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/pricing"
+                className="px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
+              >
+                VISITOR &amp; HOST PLANS
+              </Link>
+              <Link
+                href="/operator"
+                className="px-4 py-2 border border-[var(--cg-ink)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
+              >
+                LIST OR CLAIM A SPACE
+              </Link>
+            </div>
           </div>
           <div className="lg:col-span-7">
             <AnatomyCivicRig
@@ -325,6 +466,16 @@ export default function HomePage() {
             MY VISITS
           </span>
           <ArrowRight className="w-10 h-10 sm:w-14 sm:h-14 group-hover:translate-x-2 transition-transform" />
+        </Link>
+
+        <Link
+          href="/pricing"
+          className="group flex items-center justify-between px-6 sm:px-10 lg:px-14 py-8 sm:py-12 bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-black transition-colors"
+        >
+          <span className="font-display text-5xl sm:text-7xl lg:text-8xl leading-none">
+            PASSES &amp; OPERATOR SAAS
+          </span>
+          <ArrowRight className="w-10 h-10 sm:w-14 sm:h-14 group-hover:translate-x-2 transition-transform text-[var(--cg-coral)]" />
         </Link>
 
         <Link

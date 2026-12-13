@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Megaphone,
   Plus,
@@ -13,6 +14,7 @@ import {
   Copy,
   Share2,
   CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { useSignals } from "@/components/SignalContext";
 import { SignalCard } from "@/components/SignalCard";
@@ -24,20 +26,37 @@ import {
 import { generateCivicDraft } from "@/lib/templates";
 import { compressImageFile } from "@/lib/storage";
 
-export default function CivicSignalPage() {
-  const { signals, addSignal } = useSignals();
+function getLocalTodayStr(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function CivicSignalInner() {
+  const searchParams = useSearchParams();
+  const initialNew = searchParams.get("new") === "1";
+  const initialSpaceId = searchParams.get("spaceId") ?? "";
+
+  const { signals, spaces, addSignal } = useSignals();
+  const [browseSpaceFilter, setBrowseSpaceFilter] = useState<string>(
+    initialSpaceId
+  );
   const [mode, setMode] = useState<"browse" | "form" | "review" | "published">(
-    "browse"
+    initialNew ? "form" : "browse"
   );
 
   // Form state
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string>(initialSpaceId);
   const [category, setCategory] = useState<string>(CIVIC_CATEGORIES[0]);
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<PriorityLevel>("medium");
-  const [subDate, setSubDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [subDate, setSubDate] = useState(getLocalTodayStr);
   const [imageData, setImageData] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState("");
+  const [isPublishing, setIsPublishing] = useState(false);
 
   // Editable review state
   const [draftTitle, setDraftTitle] = useState("");
@@ -47,10 +66,26 @@ export default function CivicSignalPage() {
   const [shareLang, setShareLang] = useState<"en" | "mr">("en");
   const [copied, setCopied] = useState(false);
 
-  const civicSignals = useMemo(
-    () => signals.filter((s) => s.type === "civic_issue"),
-    [signals]
+  const selectedSpace = useMemo(
+    () => spaces.find((s) => s.id === selectedSpaceId),
+    [spaces, selectedSpaceId]
   );
+
+  const civicSignals = useMemo(() => {
+    let base = signals.filter((s) => s.type === "civic_issue");
+    if (browseSpaceFilter) {
+      const target = spaces.find((sp) => sp.id === browseSpaceFilter);
+      base = base.filter(
+        (s) =>
+          s.spaceId === browseSpaceFilter ||
+          (target &&
+            s.location
+              .toLowerCase()
+              .includes(target.name.toLowerCase().split(" ")[0]))
+      );
+    }
+    return base;
+  }, [signals, browseSpaceFilter, spaces]);
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -58,6 +93,7 @@ export default function CivicSignalPage() {
     try {
       const compressed = await compressImageFile(file);
       setImageData(compressed);
+      setFormError("");
     } catch {
       setFormError("Could not process image. Please try another file.");
     }
@@ -65,16 +101,26 @@ export default function CivicSignalPage() {
 
   const handleGenerateDraft = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!location.trim() || !description.trim()) {
-      setFormError("Please enter both an approximate location and description.");
+    if ((!location.trim() && !selectedSpace) || !description.trim()) {
+      setFormError(
+        "Please select a space or enter a location, plus an issue description."
+      );
       return;
     }
     setFormError("");
+    const spaceLabel = selectedSpace
+      ? `${selectedSpace.name}, ${selectedSpace.city}`
+      : undefined;
+    const effectiveLocation =
+      location.trim() ||
+      (selectedSpace ? `${selectedSpace.locality}, ${selectedSpace.name}` : "");
+
     const draft = generateCivicDraft({
       category,
-      location,
+      location: effectiveLocation,
       description,
       priority,
+      spaceName: spaceLabel,
     });
     setDraftTitle(draft.title);
     setDraftAction(draft.suggestedAction);
@@ -83,14 +129,26 @@ export default function CivicSignalPage() {
     setMode("review");
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    setIsPublishing(true);
+    setFormError("");
+
+    const resolvedLocation = location.trim()
+      ? selectedSpace
+        ? `${location.trim()}, ${selectedSpace.name}`
+        : location.trim()
+      : selectedSpace
+        ? `${selectedSpace.name}, ${selectedSpace.city}`
+        : "Public Space";
+
     const newSignal: CommunitySignal = {
       id: `civic-${Date.now()}`,
+      spaceId: selectedSpaceId || undefined,
       type: "civic_issue",
-      title: draftTitle.trim() || `${category} near ${location.trim()}`,
+      title: draftTitle.trim() || `${category} near ${resolvedLocation}`,
       description: description.trim(),
       category,
-      location: location.trim(),
+      location: resolvedLocation,
       image: imageData,
       priority,
       suggestedAction: draftAction.trim(),
@@ -98,10 +156,21 @@ export default function CivicSignalPage() {
       shareTextMr,
       status: "submitted",
       isDemo: false,
-      createdAt: new Date(subDate).toISOString(),
+      createdAt: new Date(`${subDate}T09:00:00`).toISOString(),
     };
-    addSignal(newSignal);
-    setMode("published");
+
+    try {
+      const res = await addSignal(newSignal);
+      if (res && !res.ok) {
+        setFormError(res.error || "Unable to publish civic report.");
+        return;
+      }
+      setMode("published");
+    } catch {
+      setFormError("Unexpected error while publishing report.");
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -111,7 +180,7 @@ export default function CivicSignalPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Ignore
+      // Ignore clipboard failure
     }
   };
 
@@ -139,424 +208,555 @@ export default function CivicSignalPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--cg-coral)]">
-            <Megaphone className="w-4 h-4" />
-            CivicSignal
-          </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[var(--cg-ink)] mt-1">
-            See something? Turn it into action.
-          </h1>
-          <p className="text-sm text-[var(--cg-muted)] mt-1">
-            Turn informal neighbourhood observations into structured, shareable
-            community reports.
-          </p>
-        </div>
-
-        {mode === "browse" ? (
-          <button
-            type="button"
-            onClick={() => setMode("form")}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--cg-coral)] text-white text-sm font-semibold hover:bg-[var(--cg-coral-hover)] transition-colors shadow-xs shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Report an Issue
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={resetForm}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--cg-border)] bg-white text-sm font-medium text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] transition-colors shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Reports
-          </button>
-        )}
-      </div>
-
-      {/* Disclaimer */}
-      <div className="flex items-start gap-2.5 rounded-2xl bg-white border border-[var(--cg-border)] px-4 py-3 text-xs sm:text-sm text-[var(--cg-muted)]">
-        <AlertCircle className="w-4 h-4 text-[var(--cg-teal)] shrink-0 mt-0.5" />
-        <span>
-          This creates a community-submitted report. It does not file an
-          official municipal complaint.
-        </span>
-      </div>
-
-      {mode === "browse" && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {civicSignals.map((signal) => (
-            <SignalCard key={signal.id} signal={signal} />
-          ))}
-        </div>
-      )}
-
-      {mode === "form" && (
-        <form
-          onSubmit={handleGenerateDraft}
-          className="rounded-3xl bg-white border border-[var(--cg-border)] p-6 sm:p-8 space-y-5 max-w-3xl"
-        >
-          <h2 className="font-heading text-xl font-bold text-[var(--cg-ink)]">
-            Report a Public-Space Issue
-          </h2>
-
-          {formError && (
-            <div className="rounded-xl bg-[var(--cg-coral)]/15 border border-[var(--cg-coral)]/30 px-4 py-3 text-sm text-[var(--cg-coral)]">
-              {formError}
+    <div className="min-h-screen bg-[var(--cg-cream)]">
+      {/* Monumental Hero Header */}
+      <section className="bg-[var(--cg-coral)] text-[var(--cg-ink)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/15">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest opacity-85">
+              <Megaphone className="w-4 h-4" aria-hidden="true" />
+              CivicSignal · Structured Community Action
             </div>
+            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+              CIVICSIGNAL
+            </h1>
+            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-ink)]/90 max-w-2xl">
+              See something? Turn informal park observations into structured,
+              bilingual community reports for local follow-through.
+            </p>
+          </div>
+
+          {mode === "browse" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFormError("");
+                setMode("form");
+              }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson)] transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              REPORT AN ISSUE
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--cg-ink)]/40 bg-[var(--cg-cream)]/60 text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Reports
+            </button>
           )}
+        </div>
+      </section>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="civic-category"
-                className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-              >
-                Issue Category *
-              </label>
-              <select
-                id="civic-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-              >
-                {CIVIC_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-6">
+        {/* Disclaimer */}
+        <div className="flex items-start gap-2.5 bg-[var(--cg-surface)] border border-[var(--cg-border)] px-4 py-3 text-xs sm:text-sm text-[var(--cg-muted)]">
+          <AlertCircle
+            className="w-4 h-4 text-[var(--cg-crimson)] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <span>
+            This creates a community-submitted report. It does not file an
+            official municipal complaint.
+          </span>
+        </div>
 
-            <div>
-              <label
-                htmlFor="civic-date"
-                className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-              >
-                Submission Date
-              </label>
-              <input
-                id="civic-date"
-                type="date"
-                value={subDate}
-                onChange={(e) => setSubDate(e.target.value)}
-                className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="civic-location"
-              className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-            >
-              Approximate Location *
-            </label>
-            <input
-              id="civic-location"
-              type="text"
-              required
-              placeholder="e.g., North Gate Walkway, Kamala Nehru Park"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="civic-desc"
-              className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-            >
-              Issue Description *
-            </label>
-            <textarea
-              id="civic-desc"
-              rows={3}
-              required
-              placeholder="Describe what you noticed and how it affects visitors..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-            />
-          </div>
-
-          <div>
-            <span className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5">
-              Community Priority
-            </span>
-            <div className="grid grid-cols-3 gap-2.5 max-w-sm">
-              {(["low", "medium", "high"] as PriorityLevel[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPriority(p)}
-                  className={`py-2 rounded-xl text-sm font-semibold capitalize border transition-colors ${
-                    priority === p
-                      ? "bg-[var(--cg-crimson)] text-white border-[var(--cg-crimson)]"
-                      : "bg-[var(--cg-cream)]/50 text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)]/40"
-                  }`}
+        {mode === "browse" && (
+          <>
+            <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)]">
+                Community Issue Reports ({civicSignals.length})
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <label
+                  htmlFor="civic-browse-space"
+                  className="text-xs font-mono uppercase text-[var(--cg-muted)] shrink-0"
                 >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5">
-              Optional Photograph
-            </label>
-            {imageData ? (
-              <div className="relative inline-block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageData}
-                  alt="Issue preview"
-                  className="h-32 rounded-xl border border-[var(--cg-border)] object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setImageData(undefined)}
-                  aria-label="Remove image"
-                  className="absolute -top-2 -right-2 p-1 rounded-full bg-[var(--cg-ink)] text-white"
+                  Space:
+                </label>
+                <select
+                  id="civic-browse-space"
+                  value={browseSpaceFilter}
+                  onChange={(e) => setBrowseSpaceFilter(e.target.value)}
+                  className="w-full sm:w-64 px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs text-[var(--cg-ink)]"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  <option value="">All Open Spaces</option>
+                  {spaces.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} ({sp.city})
+                    </option>
+                  ))}
+                </select>
+                {browseSpaceFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setBrowseSpaceFilter("")}
+                    className="text-xs font-mono uppercase text-[var(--cg-crimson)] hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {civicSignals.length === 0 ? (
+              <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-10 text-center space-y-3">
+                <p className="font-display text-2xl text-[var(--cg-ink)]">
+                  NO CIVIC REPORTS FOR THIS SELECTION
+                </p>
+                <p className="text-sm text-[var(--cg-muted)]">
+                  Everything looks clear, or you can file the first report for
+                  this space.
+                </p>
               </div>
             ) : (
-              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[var(--cg-border)] bg-[var(--cg-cream)]/60 text-sm text-[var(--cg-ink)] hover:border-[var(--cg-crimson)] cursor-pointer transition-colors">
-                <Upload className="w-4 h-4 text-[var(--cg-coral)]" />
-                <span>Upload photo (compressed locally)</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="sr-only"
-                />
-              </label>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {civicSignals.map((signal) => (
+                  <SignalCard key={signal.id} signal={signal} />
+                ))}
+              </div>
             )}
-          </div>
+          </>
+        )}
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2.5 rounded-xl border border-[var(--cg-border)] text-sm font-medium text-[var(--cg-ink)] hover:bg-[var(--cg-cream)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[var(--cg-coral)] text-white text-sm font-semibold hover:bg-[var(--cg-coral-hover)] transition-colors"
-            >
-              Review Suggested Report
-            </button>
-          </div>
-        </form>
-      )}
-
-      {mode === "review" && (
-        <div className="rounded-3xl bg-white border border-[var(--cg-border)] p-6 sm:p-8 space-y-5 max-w-3xl">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h2 className="font-heading text-xl font-bold text-[var(--cg-ink)]">
-              Suggested Report Structure
-            </h2>
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--cg-cream)] text-[var(--cg-muted)]">
-              Template-generated &bull; Editable
-            </span>
-          </div>
-
-          <div>
-            <label
-              htmlFor="draft-title"
-              className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-            >
-              Issue Title
-            </label>
-            <input
-              id="draft-title"
-              type="text"
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-              className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm font-semibold text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="draft-action"
-              className="block text-sm font-medium text-[var(--cg-ink)] mb-1.5"
-            >
-              Suggested Next Action
-            </label>
-            <textarea
-              id="draft-action"
-              rows={2}
-              value={draftAction}
-              onChange={(e) => setDraftAction(e.target.value)}
-              className="w-full rounded-xl border border-[var(--cg-border)] bg-[var(--cg-cream)]/50 px-3.5 py-2.5 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-            />
-          </div>
-
-          <div className="rounded-2xl border border-[var(--cg-border)] p-4 space-y-3 bg-[var(--cg-cream)]/40">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--cg-muted)]">
-                Share Text Preview
+        {mode === "form" && (
+          <form
+            onSubmit={handleGenerateDraft}
+            className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-5 max-w-3xl"
+          >
+            <div className="border-b border-[var(--cg-border)] pb-3">
+              <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
+                Step 1 of 2 · Issue Details
               </span>
-              <div className="inline-flex rounded-lg bg-[var(--cg-cream)] p-0.5 border border-[var(--cg-border)]">
-                <button
-                  type="button"
-                  onClick={() => setShareLang("en")}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md ${
-                    shareLang === "en"
-                      ? "bg-white text-[var(--cg-crimson)] shadow-xs"
-                      : "text-[var(--cg-muted)]"
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShareLang("mr")}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md ${
-                    shareLang === "mr"
-                      ? "bg-white text-[var(--cg-crimson)] shadow-xs"
-                      : "text-[var(--cg-muted)]"
-                  }`}
-                >
-                  मराठी
-                </button>
-              </div>
-            </div>
-            <textarea
-              rows={6}
-              value={shareLang === "en" ? shareTextEn : shareTextMr}
-              onChange={(e) =>
-                shareLang === "en"
-                  ? setShareTextEn(e.target.value)
-                  : setShareTextMr(e.target.value)
-              }
-              className="w-full rounded-xl border border-[var(--cg-border)] bg-white p-3 text-sm text-[var(--cg-ink)] focus:outline-2 focus:outline-[var(--cg-crimson)]"
-            />
-          </div>
-
-          <div className="flex justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setMode("form")}
-              className="px-4 py-2.5 rounded-xl border border-[var(--cg-border)] text-sm font-medium text-[var(--cg-ink)] hover:bg-[var(--cg-cream)]"
-            >
-              Edit Details
-            </button>
-            <button
-              type="button"
-              onClick={handlePublish}
-              className="px-5 py-2.5 rounded-xl bg-[var(--cg-coral)] text-white text-sm font-semibold hover:bg-[var(--cg-coral-hover)] transition-colors"
-            >
-              Publish Report
-            </button>
-          </div>
-        </div>
-      )}
-
-      {mode === "published" && (
-        <div className="rounded-3xl bg-white border border-[var(--cg-border)] p-6 sm:p-8 space-y-5 max-w-2xl mx-auto">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-[var(--cg-teal)]/15 text-[var(--cg-crimson)] flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="font-heading text-xl font-bold text-[var(--cg-ink)]">
-                Report Published!
+              <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1">
+                REPORT A PUBLIC-SPACE ISSUE
               </h2>
-              <p className="text-sm text-[var(--cg-muted)]">
-                Your report is live in CivicSignal and the Explore feed.
-              </p>
             </div>
-          </div>
 
-          <div className="rounded-2xl bg-[var(--cg-cream)] border border-[var(--cg-border)] p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--cg-muted)]">
-                Ready to Share
-              </span>
-              <div className="inline-flex rounded-lg bg-white p-0.5 border border-[var(--cg-border)]">
-                <button
-                  type="button"
-                  onClick={() => setShareLang("en")}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md ${
-                    shareLang === "en"
-                      ? "bg-[var(--cg-crimson)] text-white"
-                      : "text-[var(--cg-muted)]"
-                  }`}
+            {formError && (
+              <div className="bg-[var(--cg-crimson)]/10 border border-[var(--cg-crimson)] px-4 py-3 text-sm text-[var(--cg-crimson)] font-medium">
+                {formError}
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="civic-space"
+                  className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
                 >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShareLang("mr")}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md ${
-                    shareLang === "mr"
-                      ? "bg-[var(--cg-crimson)] text-white"
-                      : "text-[var(--cg-muted)]"
-                  }`}
+                  Open Space
+                </label>
+                <select
+                  id="civic-space"
+                  value={selectedSpaceId}
+                  onChange={(e) => setSelectedSpaceId(e.target.value)}
+                  className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3 py-2.5 text-sm text-[var(--cg-ink)]"
                 >
-                  मराठी
-                </button>
+                  <option value="">General / Other Open Space</option>
+                  {spaces.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} — {sp.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="civic-date"
+                  className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
+                >
+                  Submission Date
+                </label>
+                <input
+                  id="civic-date"
+                  type="date"
+                  value={subDate}
+                  onChange={(e) => setSubDate(e.target.value)}
+                  className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3 py-2.5 text-sm text-[var(--cg-ink)]"
+                />
               </div>
             </div>
-            <pre className="whitespace-pre-wrap font-sans text-sm text-[var(--cg-ink)]">
-              {shareLang === "en" ? shareTextEn : shareTextMr}
-            </pre>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--cg-crimson)] text-white text-sm font-semibold hover:bg-[var(--cg-crimson-deep)]"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4" /> Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" /> Copy Report
-                  </>
-                )}
-              </button>
-              {typeof navigator !== "undefined" && "share" in navigator && (
-                <button
-                  type="button"
-                  onClick={handleNativeShare}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--cg-border)] bg-white text-[var(--cg-ink)] text-sm font-semibold hover:bg-[var(--cg-cream)]"
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="civic-category"
+                  className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
                 >
-                  <Share2 className="w-4 h-4" /> Share
-                </button>
+                  Issue Category *
+                </label>
+                <select
+                  id="civic-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3 py-2.5 text-sm text-[var(--cg-ink)]"
+                >
+                  {CIVIC_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="civic-location"
+                  className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
+                >
+                  Specific Spot / Gate{" "}
+                  {!selectedSpace ? "*" : "(Optional if whole space)"}
+                </label>
+                <input
+                  id="civic-location"
+                  type="text"
+                  required={!selectedSpace}
+                  placeholder="e.g., North Gate Walkway, Pier 5 Lawn"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3.5 py-2.5 text-sm text-[var(--cg-ink)]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="civic-desc"
+                className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
+              >
+                Issue Description *
+              </label>
+              <textarea
+                id="civic-desc"
+                rows={3}
+                required
+                placeholder="Describe what you noticed and how it affects visitors..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3.5 py-2.5 text-sm text-[var(--cg-ink)]"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5">
+                Community Priority
+              </span>
+              <div className="grid grid-cols-3 gap-2.5 max-w-sm">
+                {(["low", "medium", "high"] as PriorityLevel[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPriority(p)}
+                    className={`py-2 text-xs font-mono uppercase tracking-wider border transition-colors cursor-pointer ${
+                      priority === p
+                        ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[var(--cg-crimson)]"
+                        : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)]"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5">
+                Optional Photograph
+              </span>
+              {imageData ? (
+                <div className="relative inline-block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageData}
+                    alt="Issue preview"
+                    className="h-32 border border-[var(--cg-border)] object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setImageData(undefined)}
+                    aria-label="Remove image"
+                    className="absolute -top-2 -right-2 p-1 bg-[var(--cg-ink)] text-[var(--cg-cream)] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[var(--cg-border)] bg-[var(--cg-cream)] text-sm text-[var(--cg-ink)] hover:border-[var(--cg-crimson)] cursor-pointer transition-colors">
+                  <Upload
+                    className="w-4 h-4 text-[var(--cg-coral)]"
+                    aria-hidden="true"
+                  />
+                  <span>Upload photo (compressed locally)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="sr-only"
+                  />
+                </label>
               )}
             </div>
-          </div>
 
-          <div className="flex flex-wrap justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2.5 rounded-xl border border-[var(--cg-border)] text-sm font-semibold text-[var(--cg-ink)] hover:bg-[var(--cg-cream)]"
-            >
-              Back to CivicSignal
-            </button>
-            <Link
-              href="/explore"
-              className="px-4 py-2.5 rounded-xl bg-[var(--cg-coral)] text-white text-sm font-semibold hover:bg-[var(--cg-coral-hover)]"
-            >
-              View in Explore Feed
-            </Link>
+            <div className="flex justify-end gap-3 pt-2 border-t border-[var(--cg-border)]">
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-4 py-2.5 border border-[var(--cg-border)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
+              >
+                REVIEW SUGGESTED REPORT
+              </button>
+            </div>
+          </form>
+        )}
+
+        {mode === "review" && (
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-5 max-w-3xl">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--cg-border)] pb-3">
+              <div>
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
+                  Step 2 of 2 · Bilingual Draft &amp; Publish
+                </span>
+                <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1">
+                  SUGGESTED REPORT STRUCTURE
+                </h2>
+              </div>
+              <span className="text-xs font-mono uppercase px-2.5 py-1 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-[var(--cg-muted)]">
+                Template-generated · Editable
+              </span>
+            </div>
+
+            {formError && (
+              <div className="bg-[var(--cg-crimson)]/10 border border-[var(--cg-crimson)] px-4 py-3 text-sm text-[var(--cg-crimson)] font-medium">
+                {formError}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="draft-title"
+                className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
+              >
+                Issue Title
+              </label>
+              <input
+                id="draft-title"
+                type="text"
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3.5 py-2.5 text-sm font-semibold text-[var(--cg-ink)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="draft-action"
+                className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5"
+              >
+                Suggested Next Action
+              </label>
+              <textarea
+                id="draft-action"
+                rows={2}
+                value={draftAction}
+                onChange={(e) => setDraftAction(e.target.value)}
+                className="w-full border border-[var(--cg-border)] bg-[var(--cg-cream)] px-3.5 py-2.5 text-sm text-[var(--cg-ink)]"
+              />
+            </div>
+
+            <div className="border border-[var(--cg-border)] p-4 space-y-3 bg-[var(--cg-cream)]/60">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)]">
+                  Share Text Preview
+                </span>
+                <div className="inline-flex bg-[var(--cg-cream)] p-0.5 border border-[var(--cg-border)]">
+                  <button
+                    type="button"
+                    onClick={() => setShareLang("en")}
+                    className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                      shareLang === "en"
+                        ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
+                        : "text-[var(--cg-muted)]"
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShareLang("mr")}
+                    className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                      shareLang === "mr"
+                        ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
+                        : "text-[var(--cg-muted)]"
+                    }`}
+                  >
+                    मराठी
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={6}
+                value={shareLang === "en" ? shareTextEn : shareTextMr}
+                onChange={(e) =>
+                  shareLang === "en"
+                    ? setShareTextEn(e.target.value)
+                    : setShareTextMr(e.target.value)
+                }
+                className="w-full border border-[var(--cg-border)] bg-[var(--cg-surface)] p-3 text-sm text-[var(--cg-ink)]"
+              />
+            </div>
+
+            <div className="flex justify-between gap-3 pt-2 border-t border-[var(--cg-border)]">
+              <button
+                type="button"
+                disabled={isPublishing}
+                onClick={() => setMode("form")}
+                className="px-4 py-2.5 border border-[var(--cg-border)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] cursor-pointer disabled:opacity-50"
+              >
+                Edit Details
+              </button>
+              <button
+                type="button"
+                disabled={isPublishing}
+                onClick={handlePublish}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isPublishing && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isPublishing ? "PUBLISHING..." : "PUBLISH REPORT"}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {mode === "published" && (
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-5 max-w-2xl mx-auto">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 bg-[var(--cg-teal)]/15 border border-[var(--cg-teal)] text-[var(--cg-teal)] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="font-display text-3xl text-[var(--cg-ink)]">
+                  REPORT PUBLISHED!
+                </h2>
+                <p className="text-sm text-[var(--cg-muted)]">
+                  Your report is live in CivicSignal and the Community feed.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)]">
+                  Ready to Share
+                </span>
+                <div className="inline-flex bg-[var(--cg-surface)] p-0.5 border border-[var(--cg-border)]">
+                  <button
+                    type="button"
+                    onClick={() => setShareLang("en")}
+                    className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                      shareLang === "en"
+                        ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                        : "text-[var(--cg-muted)]"
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShareLang("mr")}
+                    className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                      shareLang === "mr"
+                        ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                        : "text-[var(--cg-muted)]"
+                    }`}
+                  >
+                    मराठी
+                  </button>
+                </div>
+              </div>
+              <pre className="whitespace-pre-wrap font-sans text-sm text-[var(--cg-ink)]">
+                {shareLang === "en" ? shareTextEn : shareTextMr}
+              </pre>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson-deep)] cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-4 h-4" /> Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" /> Copy Report
+                    </>
+                  )}
+                </button>
+                {typeof navigator !== "undefined" && "share" in navigator && (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 border border-[var(--cg-border)] bg-[var(--cg-surface)] text-[var(--cg-ink)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-cream)] cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" /> Share
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-3 pt-2 border-t border-[var(--cg-border)]">
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-4 py-2.5 border border-[var(--cg-border)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] cursor-pointer"
+              >
+                Back to CivicSignal
+              </button>
+              <Link
+                href={
+                  selectedSpaceId
+                    ? `/spaces/${selectedSpaceId}`
+                    : "/community"
+                }
+                className="px-5 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-coral-hover)]"
+              >
+                {selectedSpaceId ? "VIEW ON SPACE PAGE" : "OPEN COMMUNITY FEED"}
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+function CivicSignalWrapper() {
+  const searchParams = useSearchParams();
+  const key = `${searchParams.get("new") ?? ""}-${searchParams.get("spaceId") ?? ""}`;
+  return <CivicSignalInner key={key} />;
+}
+
+export default function CivicSignalPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[var(--cg-cream)] p-10 text-center font-mono text-xs uppercase tracking-widest text-[var(--cg-muted)]">
+          Loading CivicSignal...
+        </div>
+      }
+    >
+      <CivicSignalWrapper />
+    </Suspense>
   );
 }

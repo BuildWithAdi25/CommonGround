@@ -1,16 +1,23 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 
 /**
  * Custom spring-animated cursor that reacts to interactive elements
  * (links, buttons, cards) on desktop fine-pointer devices.
+ * State updates are guarded against redundant re-renders on mousemove.
  */
 export function InteractiveCursor() {
   const [visible, setVisible] = useState(false);
   const [label, setLabel] = useState<string | null>(null);
   const [active, setActive] = useState(false);
+
+  const prevStateRef = useRef<{
+    visible: boolean;
+    active: boolean;
+    label: string | null;
+  }>({ visible: false, active: false, label: null });
 
   const cursorX = useMotionValue(-100);
   const cursorY = useMotionValue(-100);
@@ -28,22 +35,36 @@ export function InteractiveCursor() {
     const onMove = (e: MouseEvent) => {
       cursorX.set(e.clientX);
       cursorY.set(e.clientY);
-      setVisible(true);
 
       const target = (e.target as HTMLElement | null)?.closest(
         "a, button, [role='button'], [data-cursor]"
       ) as HTMLElement | null;
 
-      if (target) {
-        setActive(true);
-        setLabel(target.getAttribute("data-cursor") ?? null);
-      } else {
-        setActive(false);
-        setLabel(null);
+      const nextVisible = true;
+      const nextActive = Boolean(target);
+      const nextLabel = target ? target.getAttribute("data-cursor") ?? null : null;
+
+      const prev = prevStateRef.current;
+      if (prev.visible !== nextVisible) {
+        prev.visible = nextVisible;
+        setVisible(nextVisible);
+      }
+      if (prev.active !== nextActive) {
+        prev.active = nextActive;
+        setActive(nextActive);
+      }
+      if (prev.label !== nextLabel) {
+        prev.label = nextLabel;
+        setLabel(nextLabel);
       }
     };
 
-    const onLeave = () => setVisible(false);
+    const onLeave = () => {
+      if (prevStateRef.current.visible) {
+        prevStateRef.current.visible = false;
+        setVisible(false);
+      }
+    };
 
     window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseleave", onLeave);

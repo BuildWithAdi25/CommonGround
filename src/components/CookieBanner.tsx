@@ -1,32 +1,53 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 
 const CONSENT_KEY = "cg_cookie_consent_v1";
+const CONSENT_EVENT = "cg-cookie-consent-change";
+
+function subscribeConsent(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === CONSENT_KEY || e.key === null) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(CONSENT_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(CONSENT_EVENT, callback);
+  };
+}
+
+function getConsentSnapshot(): string {
+  try {
+    return window.localStorage.getItem(CONSENT_KEY) ? "hidden" : "visible";
+  } catch {
+    return "hidden";
+  }
+}
+
+function getServerConsentSnapshot(): string {
+  return "hidden";
+}
 
 export function CookieBanner() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CONSENT_KEY);
-      if (!saved) setVisible(true);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const status = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot
+  );
 
   const handleChoice = (choice: "accepted" | "declined") => {
     try {
       window.localStorage.setItem(CONSENT_KEY, choice);
+      window.dispatchEvent(new Event(CONSENT_EVENT));
     } catch {
-      // Ignore
+      // Ignore storage errors
     }
-    setVisible(false);
   };
 
-  if (!visible) return null;
+  if (status !== "visible") return null;
 
   return (
     <div

@@ -4,11 +4,15 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  Activity,
   ArrowLeft,
   Bookmark,
   Calendar,
   CheckCircle2,
   Clock,
+  CreditCard,
+  LogIn,
+  LogOut,
   MapPin,
   Megaphone,
   Share2,
@@ -16,8 +20,18 @@ import {
   Users,
 } from "lucide-react";
 import { ActivityCategory, Booking } from "@/lib/types";
+import { formatMoney } from "@/lib/plansData";
 import { useSignals } from "@/components/SignalContext";
 import { SignalCard } from "@/components/SignalCard";
+import { CheckoutModal } from "@/components/CheckoutModal";
+
+function getLocalTodayStr(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 export default function SpaceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -27,9 +41,14 @@ export default function SpaceDetailPage() {
     slots,
     signals,
     bookings,
+    recentCheckins,
     preferences,
     toggleSaveSpace,
     createBooking,
+    checkInSpace,
+    user,
+    subscriptions,
+    plans,
   } = useSignals();
 
   const space = spaces.find((s) => s.id === params.id);
@@ -44,7 +63,9 @@ export default function SpaceDetailPage() {
         (s) =>
           s.spaceId === params.id ||
           (space &&
-            s.location.toLowerCase().includes(space.name.toLowerCase().split(" ")[0]))
+            s.location
+              .toLowerCase()
+              .includes(space.name.toLowerCase().split(" ")[0]))
       ),
     [signals, params.id, space]
   );
@@ -54,27 +75,69 @@ export default function SpaceDetailPage() {
   );
   const civicSignals = spaceSignals.filter((s) => s.type !== "observation");
 
-  // Booking form state
-  const [visitDate, setVisitDate] = useState(() =>
-    new Date().toISOString().split("T")[0]
+  const spaceCheckins = useMemo(
+    () => recentCheckins.filter((c) => c.spaceId === params.id).slice(0, 5),
+    [recentCheckins, params.id]
   );
+
+  const todayStr = getLocalTodayStr();
+
+  // Live Check-in widget state
+  const [partySize, setPartySize] = useState(1);
+  const [checkInLoading, setCheckInLoading] = useState(false);
+  const [checkInFeedback, setCheckInFeedback] = useState<{
+    type: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  // Booking form state
+  const [visitDate, setVisitDate] = useState(todayStr);
   const [startTime, setStartTime] = useState("09:30");
   const [endTime, setEndTime] = useState("11:30");
   const [visitorCount, setVisitorCount] = useState(2);
-  const [activity, setActivity] = useState<ActivityCategory>(
-    space?.activities[0] ?? "Walking"
-  );
-  const [selectedResourceId, setSelectedResourceId] = useState(
-    spaceResources[0]?.id ?? ""
-  );
+  const [activity, setActivity] = useState<ActivityCategory>("Walking");
+  const [selectedResourceId, setSelectedResourceId] = useState("");
+  const [passType, setPassType] = useState<"slot" | "day_pass">("slot");
   const [visitorName, setVisitorName] = useState("");
   const [visitorContact, setVisitorContact] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(
     null
   );
   const [shareCopied, setShareCopied] = useState(false);
+
+  // Derived sync for async-loaded space / resources (fixes stale state A10)
+  const resolvedResourceId = useMemo(() => {
+    if (spaceResources.some((r) => r.id === selectedResourceId)) {
+      return selectedResourceId;
+    }
+    return spaceResources[0]?.id ?? "";
+  }, [spaceResources, selectedResourceId]);
+
+  const resolvedActivity = useMemo<ActivityCategory>(() => {
+    if (space && space.activities.includes(activity)) {
+      return activity;
+    }
+    return space?.activities[0] ?? "Walking";
+  }, [space, activity]);
+
+  const activeVisitorSub = useMemo(
+    () =>
+      subscriptions.find(
+        (s) => s.audience === "visitor" && s.status === "active"
+      ) ?? null,
+    [subscriptions]
+  );
+  const activeVisitorPlan = useMemo(
+    () =>
+      activeVisitorSub
+        ? plans.find((p) => p.id === activeVisitorSub.planId) ?? null
+        : null,
+    [activeVisitorSub, plans]
+  );
 
   if (!space) {
     return (
@@ -92,16 +155,45 @@ export default function SpaceDetailPage() {
     );
   }
 
-  const todayStr = new Date().toISOString().split("T")[0];
   const selectedResource = spaceResources.find(
-    (r) => r.id === (selectedResourceId || spaceResources[0]?.id)
+    (r) => r.id === resolvedResourceId
   );
-  const maxCapacity = selectedResource?.capacity ?? 80;
-
+  const maxCapacity = selectedResource?.capacity ?? space.capacity ?? 80;
   const isSaved = preferences.savedSpaces.includes(space.id);
+  const isPaused = space.listingStatus === "paused";
+
   const activeResourceSlots = slots.filter(
-    (sl) => sl.resourceId === (selectedResourceId || spaceResources[0]?.id)
+    (sl) =>
+      sl.resourceId === resolvedResourceId &&
+      (sl.date === "daily" || sl.date === visitDate)
   );
+
+  const occupancyCap = Math.max(1, space.capacity || 100);
+  const occupancyCount = Math.max(0, space.currentOccupancy || 0);
+  const occupancyPct = Math.min(
+    100,
+    Math.round((occupancyCount / occupancyCap) * 100)
+  );
+  const occupancyBarColor =
+    occupancyPct >= 85
+      ? "bg-[var(--cg-crimson)]"
+      : occupancyPct >= 60
+        ? "bg-[var(--cg-amber)]"
+        : "bg-[var(--cg-teal)]";
+
+  const hasPaidSlot = (space.pricing?.baseSlotPrice ?? 0) > 0;
+  const hasPaidDayPass = (space.pricing?.dayPassPrice ?? 0) > 0;
+  const isPaidSpace =
+    !space.pricing?.isFreeEntry && (hasPaidSlot || hasPaidDayPass);
+
+  const effectivePassType: "slot" | "day_pass" =
+    passType === "day_pass" && hasPaidDayPass
+      ? "day_pass"
+      : hasPaidSlot
+        ? "slot"
+        : "day_pass";
+
+  const resolvedVisitorName = visitorName.trim() || user?.name || "";
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -114,32 +206,123 @@ export default function SpaceDetailPage() {
     }
   };
 
-  const handleConfirmBooking = () => {
+  const handleLiveCheckIn = async (action: "checkin" | "checkout") => {
+    setCheckInFeedback(null);
+    setCheckInLoading(true);
+    const res = await checkInSpace(
+      space.id,
+      action,
+      partySize,
+      resolvedVisitorName || "Visitor"
+    );
+    setCheckInLoading(false);
+    if (!res.ok) {
+      setCheckInFeedback({
+        type: "error",
+        text: res.error ?? "Unable to update live occupancy.",
+      });
+      return;
+    }
+    if (res.space) {
+      setCheckInFeedback({
+        type: "ok",
+        text:
+          action === "checkin"
+            ? `Checked in (+${partySize}). Live occupancy: ${res.space.currentOccupancy}/${res.space.capacity}.`
+            : `Checked out (-${partySize}). Live occupancy: ${res.space.currentOccupancy}/${res.space.capacity}.`,
+      });
+    }
+  };
+
+  const validateBookingDraft = (): boolean => {
     setBookingError(null);
+    if (isPaused) {
+      setBookingError("This space is currently paused by its operator.");
+      return false;
+    }
+    if (!visitDate || visitDate < todayStr) {
+      setBookingError("Please select today or a future visit date.");
+      return false;
+    }
+    if (!startTime || !endTime || endTime <= startTime) {
+      setBookingError("End time must be later than start time.");
+      return false;
+    }
+    if (visitorCount < 1 || visitorCount > maxCapacity) {
+      setBookingError(
+        `Visitor count must be between 1 and ${maxCapacity} for this facility.`
+      );
+      return false;
+    }
     if (space.accessType === "Request Based" && !visitorContact.trim()) {
       setBookingError(
         "Please provide an email or phone number for operator follow-up."
       );
-      return;
+      return false;
     }
+    if (resolvedResourceId) {
+      const slotBlocked = activeResourceSlots.some(
+        (sl) =>
+          sl.status !== "Available" &&
+          (sl.date === "daily" || sl.date === visitDate) &&
+          !(endTime <= sl.startTime || startTime >= sl.endTime)
+      );
+      if (slotBlocked) {
+        setBookingError(
+          "The chosen time range overlaps an unavailable slot."
+        );
+        return false;
+      }
+      const bookingConflict = bookings.some(
+        (b) =>
+          b.resourceId === resolvedResourceId &&
+          b.visitDate === visitDate &&
+          b.status !== "Cancelled" &&
+          b.status !== "Rejected" &&
+          !(endTime <= b.startTime || startTime >= b.endTime)
+      );
+      if (bookingConflict) {
+        setBookingError(
+          "This time range overlaps with an existing reservation for this resource."
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleReviewClick = () => {
+    if (!validateBookingDraft()) return;
+    if (isPaidSpace && space.accessType === "Reservable") {
+      setCheckoutOpen(true);
+    } else {
+      setShowConfirm(true);
+    }
+  };
+
+  const handleConfirmBooking = async () => {
+    if (!validateBookingDraft()) return;
+    setSubmittingBooking(true);
     const status =
       space.accessType === "Request Based" ? "Pending" : "Confirmed";
-    const res = createBooking({
+    const res = await createBooking({
       spaceId: space.id,
-      resourceId: selectedResourceId || undefined,
+      resourceId: resolvedResourceId || undefined,
       visitDate,
       startTime,
       endTime,
       visitorCount: Math.min(maxCapacity, visitorCount),
-      activity,
+      activity: resolvedActivity,
       visitorDetails: {
-        name: visitorName.trim() || "Guest Visitor",
+        name: resolvedVisitorName || "Guest Visitor",
         contact: visitorContact.trim() || undefined,
       },
       status,
       accessType: space.accessType,
-      isDemo: true,
+      passType: space.accessType === "Open Access" ? "open_visit" : "slot",
+      isDemo: false,
     });
+    setSubmittingBooking(false);
 
     if (!res.ok) {
       setBookingError(res.error ?? "Unable to complete booking.");
@@ -191,9 +374,12 @@ export default function SpaceDetailPage() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase">
               <span className="px-2.5 py-0.5 bg-black/30">{space.category}</span>
               <span className="px-2.5 py-0.5 bg-white/20">{space.accessType}</span>
-              {space.isDemo && (
-                <span className="px-2.5 py-0.5 bg-white/20">
-                  {space.verificationStatus}
+              <span className="px-2.5 py-0.5 bg-white/20">
+                {space.verificationStatus}
+              </span>
+              {isPaused && (
+                <span className="px-2.5 py-0.5 bg-[var(--cg-ink)] text-[var(--cg-amber)]">
+                  Paused by Operator
                 </span>
               )}
             </div>
@@ -205,6 +391,12 @@ export default function SpaceDetailPage() {
                 <MapPin className="w-4 h-4 shrink-0" />
                 {space.address}
               </span>
+              {space.coordinates && (
+                <span className="text-xs font-mono bg-black/25 px-2 py-0.5">
+                  {space.coordinates.lat.toFixed(4)}°,{" "}
+                  {space.coordinates.lng.toFixed(4)}°
+                </span>
+              )}
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${space.name} ${space.address}`)}`}
                 target="_blank"
@@ -218,10 +410,104 @@ export default function SpaceDetailPage() {
         </div>
       </section>
 
-      {/* 2. MAIN CONTENT + PLAN & BOOK SIDEBAR */}
+      {/* 2. MAIN CONTENT + LIVE CHECK-IN + PLAN & BOOK SIDEBAR */}
       <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-12 grid lg:grid-cols-12 gap-10 items-start">
-        {/* Left Column: Overview, Amenities, Parkability, CivicSignal */}
-        <div className="lg:col-span-7 space-y-10">
+        {/* Left Column: Live Occupancy, Overview, Amenities, Parkability, CivicSignal */}
+        <div className="lg:col-span-7 space-y-8">
+          {/* Live Occupancy & 1-Click Check-In / Check-Out */}
+          <section className="bg-[var(--cg-ink)] text-[var(--cg-cream)] border-2 border-[var(--cg-ink)] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-2 text-xs font-mono uppercase text-emerald-300">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  Live Space Capacity
+                </span>
+                <h2 className="font-display text-3xl mt-0.5">
+                  {occupancyCount} / {occupancyCap} ON SITE ({occupancyPct}%)
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="checkin-party"
+                  className="text-[11px] font-mono uppercase opacity-75"
+                >
+                  Party:
+                </label>
+                <select
+                  id="checkin-party"
+                  value={partySize}
+                  onChange={(e) => setPartySize(Number(e.target.value))}
+                  className="px-2 py-1 bg-white/10 border border-white/25 text-xs font-mono text-[var(--cg-cream)]"
+                >
+                  {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                    <option key={n} value={n} className="text-black">
+                      {n} {n === 1 ? "person" : "people"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="h-2.5 w-full bg-white/15 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${occupancyBarColor}`}
+                style={{ width: `${occupancyPct}%` }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={checkInLoading || isPaused}
+                onClick={() => void handleLiveCheckIn("checkin")}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <LogIn className="w-4 h-4" /> CHECK IN (+{partySize})
+              </button>
+              <button
+                type="button"
+                disabled={checkInLoading || isPaused || occupancyCount === 0}
+                onClick={() => void handleLiveCheckIn("checkout")}
+                className="inline-flex items-center gap-2 px-4 py-2 border border-white/30 text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
+              >
+                <LogOut className="w-4 h-4" /> CHECK OUT (-{partySize})
+              </button>
+            </div>
+
+            {checkInFeedback && (
+              <p
+                role="status"
+                className={`text-xs font-mono px-3 py-2 border ${
+                  checkInFeedback.type === "ok"
+                    ? "border-emerald-400/50 bg-emerald-950/40 text-emerald-200"
+                    : "border-[var(--cg-coral)] bg-[var(--cg-crimson)]/40 text-[var(--cg-cream)]"
+                }`}
+              >
+                {checkInFeedback.text}
+              </p>
+            )}
+
+            {spaceCheckins.length > 0 && (
+              <div className="pt-3 border-t border-white/15 space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--cg-cream)]/65">
+                  <Activity className="w-3 h-3" /> Recent Live Check-Ins
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {spaceCheckins.map((c) => (
+                    <span
+                      key={c.id}
+                      className="px-2 py-1 text-[11px] font-mono bg-white/10 text-[var(--cg-cream)]/90"
+                    >
+                      {c.action === "checkin" ? "+" : "-"}
+                      {c.partySize} → {c.occupancyAfter}/{occupancyCap}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* Overview */}
           <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
             <h2 className="font-display text-2xl text-[var(--cg-ink)]">
@@ -241,10 +527,12 @@ export default function SpaceDetailPage() {
               </div>
               <div>
                 <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                  Entry Information
+                  Entry &amp; Pricing
                 </span>
                 <span className="font-medium text-[var(--cg-ink)]">
-                  {space.entryPrice}
+                  {space.pricing?.isFreeEntry
+                    ? "Free Entry"
+                    : space.entryPrice}
                 </span>
               </div>
             </div>
@@ -254,7 +542,7 @@ export default function SpaceDetailPage() {
           <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-5">
             <div>
               <h2 className="font-display text-2xl text-[var(--cg-ink)] mb-3">
-                FACILITIES & AMENITIES
+                FACILITIES &amp; AMENITIES
               </h2>
               <div className="flex flex-wrap gap-2">
                 {space.amenities.map((a) => (
@@ -283,6 +571,19 @@ export default function SpaceDetailPage() {
                 ))}
               </div>
             </div>
+
+            {space.accessibilityHighlights.length > 0 && (
+              <div className="pt-4 border-t border-[var(--cg-border)]">
+                <h3 className="font-display text-xl text-[var(--cg-ink)] mb-2">
+                  ACCESSIBILITY NOTES
+                </h3>
+                <ul className="list-disc pl-5 text-sm text-[var(--cg-muted)] space-y-1">
+                  {space.accessibilityHighlights.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           {/* Parkability Section */}
@@ -291,7 +592,7 @@ export default function SpaceDetailPage() {
               <div className="flex items-center gap-2">
                 <Trees className="w-5 h-5 text-[var(--cg-teal)]" />
                 <h2 className="font-display text-2xl text-[var(--cg-ink)]">
-                  PARKABILITY & COMFORT ({parkabilitySignals.length})
+                  PARKABILITY &amp; COMFORT ({parkabilitySignals.length})
                 </h2>
               </div>
               <Link
@@ -355,27 +656,35 @@ export default function SpaceDetailPage() {
         <aside className="lg:col-span-5 bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 space-y-5 lg:sticky lg:top-6">
           <div className="border-b border-[var(--cg-border)] pb-4">
             <span className="text-xs font-mono uppercase text-[var(--cg-crimson)]">
-              {space.accessType} · Demo Availability
+              {space.accessType} ·{" "}
+              {isPaidSpace
+                ? formatMoney(
+                    space.pricing.baseSlotPrice || space.pricing.dayPassPrice,
+                    space.pricing.currency
+                  )
+                : "Free Entry"}
             </span>
             <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1">
               {space.accessType === "Open Access"
                 ? "PLAN YOUR VISIT"
                 : space.accessType === "Reservable"
-                  ? "BOOK A SLOT"
+                  ? "BOOK A SLOT OR PASS"
                   : "REQUEST BOOKING"}
             </h2>
           </div>
 
           {confirmedBooking ? (
-            <div className="bg-[var(--cg-cream)] border border-[var(--cg-teal)] p-5 space-y-3">
+            <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
               <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
                 <CheckCircle2 className="w-5 h-5" />
                 <span>
                   {confirmedBooking.status === "Pending"
-                    ? "Demo Request Submitted (Pending Approval)"
-                    : space.accessType === "Open Access"
-                      ? "Visit Plan Saved (Open Access)"
-                      : "Demo Booking Confirmed"}
+                    ? "Request Submitted (Pending Operator Approval)"
+                    : confirmedBooking.paymentStatus === "paid"
+                      ? "Booking Confirmed & Paid"
+                      : space.accessType === "Open Access"
+                        ? "Visit Plan Saved (Open Access)"
+                        : "Booking Confirmed"}
                 </span>
               </div>
               <p className="text-xs font-mono text-[var(--cg-ink)]">
@@ -410,7 +719,7 @@ export default function SpaceDetailPage() {
                     Reservable Facility
                   </label>
                   <select
-                    value={selectedResourceId}
+                    value={resolvedResourceId}
                     onChange={(e) => setSelectedResourceId(e.target.value)}
                     className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
                   >
@@ -426,7 +735,7 @@ export default function SpaceDetailPage() {
               {activeResourceSlots.length > 0 && (
                 <div className="space-y-1.5">
                   <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    Demo Time Slots
+                    Time Slots for {visitDate}
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {activeResourceSlots.map((sl) => {
@@ -467,6 +776,68 @@ export default function SpaceDetailPage() {
                 </div>
               )}
 
+              {/* Pass Type selector for Paid Spaces */}
+              {isPaidSpace && (hasPaidSlot || hasPaidDayPass) && (
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                    Pass / Reservation Option
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {hasPaidSlot && (
+                      <button
+                        type="button"
+                        onClick={() => setPassType("slot")}
+                        className={`p-2.5 text-left border text-xs cursor-pointer transition-colors ${
+                          effectivePassType === "slot"
+                            ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
+                            : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                        }`}
+                      >
+                        <span className="block font-mono uppercase text-[10px] opacity-75">
+                          Facility Slot
+                        </span>
+                        <span className="font-bold">
+                          {formatMoney(
+                            space.pricing.baseSlotPrice,
+                            space.pricing.currency
+                          )}
+                        </span>
+                      </button>
+                    )}
+                    {hasPaidDayPass && (
+                      <button
+                        type="button"
+                        onClick={() => setPassType("day_pass")}
+                        className={`p-2.5 text-left border text-xs cursor-pointer transition-colors ${
+                          effectivePassType === "day_pass"
+                            ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
+                            : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                        }`}
+                      >
+                        <span className="block font-mono uppercase text-[10px] opacity-75">
+                          Visitor Day Pass
+                        </span>
+                        <span className="font-bold">
+                          {formatMoney(
+                            space.pricing.dayPassPrice,
+                            space.pricing.currency
+                          )}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  {activeVisitorPlan && (
+                    <p className="text-[11px] font-mono text-[var(--cg-teal)]">
+                      {activeVisitorPlan.name} active:{" "}
+                      {effectivePassType === "day_pass" &&
+                      (activeVisitorSub?.remainingDayPasses ?? 0) > 0
+                        ? `${activeVisitorSub?.remainingDayPasses} complimentary day passes remaining`
+                        : `${activeVisitorPlan.discountPct}% member discount applies at checkout`}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
@@ -491,7 +862,10 @@ export default function SpaceDetailPage() {
                     value={visitorCount}
                     onChange={(e) =>
                       setVisitorCount(
-                        Math.min(maxCapacity, Math.max(1, Number(e.target.value)))
+                        Math.min(
+                          maxCapacity,
+                          Math.max(1, Number(e.target.value) || 1)
+                        )
                       )
                     }
                     className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
@@ -529,7 +903,7 @@ export default function SpaceDetailPage() {
                   Purpose / Activity
                 </label>
                 <select
-                  value={activity}
+                  value={resolvedActivity}
                   onChange={(e) =>
                     setActivity(e.target.value as ActivityCategory)
                   }
@@ -551,7 +925,7 @@ export default function SpaceDetailPage() {
                   type="text"
                   value={visitorName}
                   onChange={(e) => setVisitorName(e.target.value)}
-                  placeholder="Your name (optional for demo)"
+                  placeholder={user?.name || "Your name (optional for open visit)"}
                   className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
                 />
               </div>
@@ -565,47 +939,78 @@ export default function SpaceDetailPage() {
                     type="text"
                     value={visitorContact}
                     onChange={(e) => setVisitorContact(e.target.value)}
-                    placeholder="Required for operator follow-up"
+                    placeholder={user?.email || "Required for operator follow-up"}
                     className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
                   />
                 </div>
               )}
 
               {bookingError && (
-                <p className="text-xs text-[var(--cg-crimson)] font-medium">
+                <p
+                  role="alert"
+                  className="text-xs text-[var(--cg-crimson)] font-medium bg-[var(--cg-crimson)]/10 p-2.5 border border-[var(--cg-crimson)]"
+                >
                   {bookingError}
                 </p>
               )}
 
               {!showConfirm ? (
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(true)}
-                  className="w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer"
-                >
-                  REVIEW {space.accessType === "Open Access" ? "VISIT" : "BOOKING"}
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={isPaused}
+                    onClick={handleReviewClick}
+                    className="w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {isPaidSpace && space.accessType === "Reservable" ? (
+                      <>
+                        <CreditCard className="w-5 h-5" />
+                        PROCEED TO CHECKOUT
+                      </>
+                    ) : (
+                      <>
+                        REVIEW{" "}
+                        {space.accessType === "Open Access"
+                          ? "VISIT"
+                          : "BOOKING"}
+                      </>
+                    )}
+                  </button>
+                  {isPaidSpace && space.accessType === "Request Based" && (
+                    <button
+                      type="button"
+                      disabled={isPaused}
+                      onClick={() => {
+                        if (validateBookingDraft()) setCheckoutOpen(true);
+                      }}
+                      className="w-full py-2.5 border border-[var(--cg-ink)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
+                    >
+                      PRE-PAY &amp; SUBMIT REQUEST
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)] p-4 space-y-3">
                   <p className="text-xs font-mono uppercase text-[var(--cg-crimson)]">
-                    Confirm Demo{" "}
+                    Confirm{" "}
                     {space.accessType === "Open Access"
                       ? "Visit Plan"
                       : space.accessType === "Request Based"
-                        ? "Request"
+                        ? "Booking Request"
                         : "Reservation"}
                   </p>
                   <p className="text-xs text-[var(--cg-ink)]">
                     {visitDate} · {startTime}–{endTime} · {visitorCount}{" "}
-                    visitors · {activity}
+                    visitors · {resolvedActivity}
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={handleConfirmBooking}
-                      className="flex-1 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide cursor-pointer"
+                      disabled={submittingBooking}
+                      onClick={() => void handleConfirmBooking()}
+                      className="flex-1 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide cursor-pointer disabled:opacity-50"
                     >
-                      CONFIRM
+                      {submittingBooking ? "SAVING..." : "CONFIRM"}
                     </button>
                     <button
                       type="button"
@@ -621,6 +1026,32 @@ export default function SpaceDetailPage() {
           )}
         </aside>
       </div>
+
+      {/* Paid Booking / Day Pass Checkout Modal */}
+      {checkoutOpen && (
+        <CheckoutModal
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          mode="booking"
+          bookingDraft={{
+            space,
+            resource: selectedResource,
+            visitDate,
+            startTime,
+            endTime,
+            visitorCount: Math.min(maxCapacity, visitorCount),
+            activity: resolvedActivity,
+            visitorName: resolvedVisitorName || "Guest Visitor",
+            contact: visitorContact.trim() || undefined,
+            passType: effectivePassType,
+          }}
+          onSuccess={(res) => {
+            if (res.booking) {
+              setConfirmedBooking(res.booking);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

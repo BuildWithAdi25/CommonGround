@@ -1,52 +1,78 @@
 import { SEED_SIGNALS } from "./seedData";
-import { CommunitySignal } from "./types";
+import { Booking, CommunitySignal, UserPreference } from "./types";
 
 const STORAGE_KEY = "commonground_signals_v1";
+const BOOKINGS_KEY = "commonground_bookings_v1";
+const PREFS_KEY = "commonground_prefs_v1";
+
+export const DEFAULT_PREFS: UserPreference = {
+  preferredCity: null,
+  preferredLocality: null,
+  savedSpaces: [],
+  preferredActivities: [],
+};
+
+function getSafeStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export function loadSignals(): CommunitySignal[] {
-  if (typeof window === "undefined") return SEED_SIGNALS;
+  const storage = getSafeStorage();
+  if (!storage) return SEED_SIGNALS;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(STORAGE_KEY);
     if (!raw) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
+      storage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
       return SEED_SIGNALS;
     }
-    const parsed = JSON.parse(raw) as CommunitySignal[];
+    const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
+      storage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
       return SEED_SIGNALS;
     }
-    return parsed;
+    return parsed as CommunitySignal[];
   } catch {
     return SEED_SIGNALS;
   }
 }
 
 export function saveSignals(signals: CommunitySignal[]): void {
-  if (typeof window === "undefined") return;
+  const storage = getSafeStorage();
+  if (!storage) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(signals));
+    storage.setItem(STORAGE_KEY, JSON.stringify(signals));
   } catch {
     // Ignore quota errors gracefully
   }
 }
 
 export function resetSignals(): CommunitySignal[] {
-  if (typeof window === "undefined") return SEED_SIGNALS;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
-  } catch {
-    // Ignore
+  const storage = getSafeStorage();
+  if (storage) {
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(SEED_SIGNALS));
+    } catch {
+      // Ignore quota errors
+    }
   }
   return SEED_SIGNALS;
 }
 
 /**
  * Compress an uploaded image file to a small JPEG data URL (max 720px, 0.7 quality)
- * so it persists reliably in browser LocalStorage without exceeding quota.
+ * so it persists reliably in browser LocalStorage and stays within the 500KB API limit.
  */
 export function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (typeof window === "undefined") {
+      reject(new Error("Image compression requires a browser environment"));
+      return;
+    }
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Failed to read image file"));
     reader.onload = () => {
@@ -81,54 +107,61 @@ export function compressImageFile(file: File): Promise<string> {
   });
 }
 
-import { Booking, UserPreference } from "./types";
-
-const BOOKINGS_KEY = "commonground_bookings_v1";
-const PREFS_KEY = "commonground_prefs_v1";
-
-export const DEFAULT_PREFS: UserPreference = {
-  preferredCity: null,
-  preferredLocality: null,
-  savedSpaces: [],
-  preferredActivities: [],
-};
-
 export function loadBookings(): Booking[] {
-  if (typeof window === "undefined") return [];
+  const storage = getSafeStorage();
+  if (!storage) return [];
   try {
-    const raw = window.localStorage.getItem(BOOKINGS_KEY);
+    const raw = storage.getItem(BOOKINGS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as Booking[];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as Booking[]) : [];
   } catch {
     return [];
   }
 }
 
 export function saveBookings(bookings: Booking[]): void {
-  if (typeof window === "undefined") return;
+  const storage = getSafeStorage();
+  if (!storage) return;
   try {
-    window.localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
+    storage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
   } catch {
     // Ignore quota errors
   }
 }
 
 export function loadPreferences(): UserPreference {
-  if (typeof window === "undefined") return DEFAULT_PREFS;
+  const storage = getSafeStorage();
+  if (!storage) return DEFAULT_PREFS;
   try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
+    const raw = storage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
-    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPreference>) };
+    const parsed = JSON.parse(raw) as Partial<UserPreference> | null;
+    if (!parsed || typeof parsed !== "object") return DEFAULT_PREFS;
+    return {
+      preferredCity:
+        typeof parsed.preferredCity === "string" ? parsed.preferredCity : null,
+      preferredLocality:
+        typeof parsed.preferredLocality === "string"
+          ? parsed.preferredLocality
+          : null,
+      savedSpaces: Array.isArray(parsed.savedSpaces)
+        ? parsed.savedSpaces.filter((v): v is string => typeof v === "string")
+        : [],
+      preferredActivities: Array.isArray(parsed.preferredActivities)
+        ? parsed.preferredActivities
+        : [],
+    };
   } catch {
     return DEFAULT_PREFS;
   }
 }
 
 export function savePreferences(prefs: UserPreference): void {
-  if (typeof window === "undefined") return;
+  const storage = getSafeStorage();
+  if (!storage) return;
   try {
-    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    storage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
     // Ignore quota errors
   }

@@ -35,6 +35,7 @@ export function SignalCard({ signal }: { signal: CommunitySignal }) {
   const formattedDate = new Date(signal.createdAt).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
   });
 
   return (

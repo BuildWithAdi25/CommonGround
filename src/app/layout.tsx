@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import "./globals.css";
 import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
@@ -10,17 +9,20 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { InteractiveCursor } from "@/components/InteractiveCursor";
 import Link from "next/link";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "CommonGround — Find your space. Plan your time. Make it yours.",
     template: "%s | CommonGround",
   },
   description:
-    "A location-independent open-space discovery, visit-planning, reservation, and community intelligence platform.",
+    "Discover parks, open grounds, waterfronts, and community spaces worldwide with live occupancy, visit planning, passes, and host operations.",
   openGraph: {
     title: "CommonGround — Find your space. Plan your time. Make it yours.",
     description:
-      "Discover parks, open grounds, waterfronts, and community spaces. Assess accessibility and plan your visit.",
+      "Discover global open spaces, track real-time capacity, book slots or day passes, and contribute civic intelligence.",
     type: "website",
   },
 };
@@ -56,14 +58,14 @@ export default function RootLayout({
                     HELLO@COMMONGROUND.ORG
                   </p>
                   <p className="text-xs text-[var(--cg-cream)]/70">
-                    Pune, Maharashtra, India
+                    Global Open-Space Network · Civic &amp; Operator SaaS
                   </p>
                   <div className="flex flex-wrap gap-4 pt-2 text-xs">
                     <Link href="/privacy" className="underline hover:text-[var(--cg-coral)]">
                       Privacy Policy
                     </Link>
                     <Link href="/terms" className="underline hover:text-[var(--cg-coral)]">
-                      Terms & Conditions
+                      Terms &amp; Conditions
                     </Link>
                   </div>
                 </div>
@@ -73,6 +75,16 @@ export default function RootLayout({
                     <li>
                       <Link href="/explore" className="hover:text-[var(--cg-coral)] transition-colors">
                         EXPLORE
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/pricing" className="hover:text-[var(--cg-coral)] transition-colors">
+                        PRICING
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/operator" className="hover:text-[var(--cg-coral)] transition-colors">
+                        OPERATOR
                       </Link>
                     </li>
                     <li>

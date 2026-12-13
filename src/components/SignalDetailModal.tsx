@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   X,
   MapPin,
@@ -11,8 +12,10 @@ import {
   Trees,
   Megaphone,
   AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
-import { CommunitySignal } from "@/lib/types";
+import { CommunitySignal, SignalStatus } from "@/lib/types";
+import { useSignals } from "@/components/SignalContext";
 
 interface SignalDetailModalProps {
   signal: CommunitySignal;
@@ -21,31 +24,45 @@ interface SignalDetailModalProps {
 
 const STATUS_STYLES: Record<
   CommunitySignal["status"],
-  { label: string; bg: string; text: string }
+  { label: string; classes: string }
 > = {
   submitted: {
     label: "Submitted",
-    bg: "bg-[#7599A3]/15",
-    text: "text-[#4C6D76]",
+    classes:
+      "bg-[var(--cg-teal)]/15 text-[var(--cg-teal)] border border-[var(--cg-teal)]/40",
   },
   needs_review: {
     label: "Needs Review",
-    bg: "bg-[#D99B45]/15",
-    text: "text-[#9E6B1E]",
+    classes:
+      "bg-[var(--cg-amber)]/20 text-[var(--cg-ink)] border border-[var(--cg-amber)]",
   },
   resolved: {
     label: "Resolved",
-    bg: "bg-[#55876B]/15",
-    text: "text-[#244D3A]",
+    classes: "bg-[#2D6A4F]/15 text-[#2D6A4F] border border-[#2D6A4F]/40",
   },
 };
 
+const STATUS_OPTIONS: { value: SignalStatus; label: string }[] = [
+  { value: "submitted", label: "Submitted" },
+  { value: "needs_review", label: "Needs Review" },
+  { value: "resolved", label: "Resolved" },
+];
+
 export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
+  const { user, spaces, updateSignalLocal, setSelectedSignal } = useSignals();
   const [shareLang, setShareLang] = useState<"en" | "mr">("en");
   const [copied, setCopied] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const canTriage = user?.role === "operator" || user?.role === "admin";
+  const linkedSpace = signal.spaceId
+    ? spaces.find((s) => s.id === signal.spaceId)
+    : undefined;
 
   const statusInfo = STATUS_STYLES[signal.status];
-  const formattedDate = new Date(signal.createdAt).toLocaleDateString("en-IN", {
+  const formattedDate = new Date(signal.createdAt).toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -61,7 +78,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      // Clipboard fallback ignored
     }
   };
 
@@ -78,41 +95,70 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
     }
   };
 
+  const handleStatusChange = async (nextStatus: SignalStatus) => {
+    if (!canTriage || nextStatus === signal.status) return;
+    setUpdatingStatus(true);
+    setStatusError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(`/api/signals/${encodeURIComponent(signal.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        signal?: CommunitySignal;
+        error?: string;
+      };
+      if (!res.ok || !data.signal) {
+        setStatusError(data.error || "Failed to update signal status.");
+        return;
+      }
+      updateSignalLocal(data.signal);
+      setSelectedSignal(data.signal);
+      setStatusMessage(`Status updated to ${STATUS_STYLES[nextStatus].label}.`);
+    } catch {
+      setStatusError("Network error while updating signal status.");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#202923]/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cg-ink)]/60 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white border border-[#E7E3DA] shadow-xl"
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-xs px-5 py-4 border-b border-[#E7E3DA]">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[var(--cg-surface)] px-5 py-4 border-b border-[var(--cg-border)]">
           <div className="flex items-center gap-2 flex-wrap">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider border ${
                 signal.type === "observation"
-                  ? "bg-[#244D3A]/10 text-[#244D3A]"
-                  : "bg-[#D97951]/15 text-[#B55833]"
+                  ? "bg-[var(--cg-teal)]/15 text-[var(--cg-teal)] border-[var(--cg-teal)]/30"
+                  : "bg-[var(--cg-coral)]/15 text-[var(--cg-crimson)] border-[var(--cg-coral)]/40"
               }`}
             >
               {signal.type === "observation" ? (
-                <Trees className="w-3.5 h-3.5" />
+                <Trees className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
-                <Megaphone className="w-3.5 h-3.5" />
+                <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               {signal.type === "observation" ? "Parkability" : "CivicSignal"}
             </span>
             <span
-              className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusInfo.bg} ${statusInfo.text}`}
+              className={`px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider ${statusInfo.classes}`}
             >
               {statusInfo.label}
             </span>
             {signal.isDemo && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#8B8B8B]/15 text-[#5C5C5C]">
+              <span className="px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider bg-[var(--cg-cream)] text-[var(--cg-muted)] border border-[var(--cg-border)]">
                 Sample
               </span>
             )}
@@ -121,7 +167,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="p-2 rounded-full text-[#778078] hover:text-[#202923] hover:bg-[#F7F4EC] transition-colors"
+            className="p-2 text-[var(--cg-muted)] hover:text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] border border-transparent hover:border-[var(--cg-border)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -131,29 +177,41 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
           <div>
             <h2
               id="detail-modal-title"
-              className="text-xl sm:text-2xl font-bold text-[#202923] leading-snug"
+              className="font-display text-2xl sm:text-3xl text-[var(--cg-ink)] leading-tight"
             >
               {signal.title}
             </h2>
-            <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-[#778078]">
+            <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[var(--cg-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#244D3A]" />
+                <MapPin className="w-4 h-4 text-[var(--cg-crimson)]" aria-hidden="true" />
                 {signal.location}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4" aria-hidden="true" />
                 {formattedDate}
               </span>
               {signal.priority && (
-                <span className="inline-flex items-center gap-1.5 capitalize font-medium text-[#202923]">
+                <span className="inline-flex items-center gap-1.5 font-mono uppercase text-xs text-[var(--cg-ink)] bg-[var(--cg-cream)] border border-[var(--cg-border)] px-2 py-0.5">
                   Priority: {signal.priority}
                 </span>
               )}
             </div>
+            {linkedSpace && (
+              <div className="mt-2">
+                <Link
+                  href={`/spaces/${linkedSpace.id}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] underline underline-offset-4 hover:text-[var(--cg-coral)]"
+                >
+                  Space: {linkedSpace.name} ({linkedSpace.city})
+                </Link>
+              </div>
+            )}
           </div>
 
           {signal.image && (
-            <div className="overflow-hidden rounded-xl border border-[#E7E3DA] bg-[#F7F4EC]">
+            <div className="overflow-hidden border border-[var(--cg-border)] bg-[var(--cg-cream)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={signal.image}
                 alt={signal.title}
@@ -163,17 +221,17 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
           )}
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#778078] mb-1.5">
+            <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)] mb-1.5">
               Description
             </h3>
-            <p className="text-[#202923] leading-relaxed text-sm sm:text-base">
+            <p className="text-[var(--cg-ink)] leading-relaxed text-sm sm:text-base">
               {signal.description || "No additional notes provided."}
             </p>
           </div>
 
           {signal.type === "observation" && signal.attributes && (
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#778078] mb-2.5">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)] mb-2.5">
                 Comfort &amp; Accessibility Attributes
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -189,10 +247,12 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
                 ].map(([label, val]) => (
                   <div
                     key={label}
-                    className="rounded-xl bg-[#F7F4EC] border border-[#E7E3DA] p-2.5"
+                    className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-2.5"
                   >
-                    <div className="text-[11px] text-[#778078]">{label}</div>
-                    <div className="text-sm font-semibold text-[#202923] mt-0.5">
+                    <div className="text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                      {label}
+                    </div>
+                    <div className="text-sm font-semibold text-[var(--cg-ink)] mt-0.5">
                       {val}
                     </div>
                   </div>
@@ -202,29 +262,29 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
           )}
 
           {signal.type === "civic_issue" && signal.suggestedAction && (
-            <div className="rounded-xl bg-[#F7F4EC] border border-[#E7E3DA] p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#244D3A] mb-1">
+            <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-4">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] mb-1">
                 Suggested Next Action
               </h3>
-              <p className="text-sm text-[#202923]">{signal.suggestedAction}</p>
+              <p className="text-sm text-[var(--cg-ink)]">{signal.suggestedAction}</p>
             </div>
           )}
 
           {signal.type === "civic_issue" &&
             (signal.shareTextEn || signal.shareTextMr) && (
-              <div className="rounded-xl border border-[#E7E3DA] p-4 space-y-3">
+              <div className="border border-[var(--cg-border)] bg-[var(--cg-cream)]/40 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#778078]">
+                  <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)]">
                     Shareable Community Message
                   </span>
-                  <div className="inline-flex rounded-lg bg-[#F7F4EC] p-0.5 border border-[#E7E3DA]">
+                  <div className="inline-flex bg-[var(--cg-cream)] p-0.5 border border-[var(--cg-border)]">
                     <button
                       type="button"
                       onClick={() => setShareLang("en")}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         shareLang === "en"
-                          ? "bg-white text-[#244D3A] shadow-xs"
-                          : "text-[#778078] hover:text-[#202923]"
+                          ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
+                          : "text-[var(--cg-muted)] hover:text-[var(--cg-ink)]"
                       }`}
                     >
                       English
@@ -232,24 +292,24 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
                     <button
                       type="button"
                       onClick={() => setShareLang("mr")}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         shareLang === "mr"
-                          ? "bg-white text-[#244D3A] shadow-xs"
-                          : "text-[#778078] hover:text-[#202923]"
+                          ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
+                          : "text-[var(--cg-muted)] hover:text-[var(--cg-ink)]"
                       }`}
                     >
                       मराठी
                     </button>
                   </div>
                 </div>
-                <pre className="whitespace-pre-wrap font-sans text-sm text-[#202923] bg-[#F7F4EC] rounded-lg p-3 border border-[#E7E3DA]">
+                <pre className="whitespace-pre-wrap font-sans text-sm text-[var(--cg-ink)] bg-[var(--cg-surface)] p-3 border border-[var(--cg-border)]">
                   {activeShareText}
                 </pre>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#244D3A] text-white text-sm font-medium hover:bg-[#183B2D] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
                   >
                     {copied ? (
                       <>
@@ -265,7 +325,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
                     <button
                       type="button"
                       onClick={handleNativeShare}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E7E3DA] bg-white text-[#202923] text-sm font-medium hover:bg-[#F7F4EC] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--cg-border)] bg-[var(--cg-surface)] text-[var(--cg-ink)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-cream)] transition-colors cursor-pointer"
                     >
                       <Share2 className="w-4 h-4" /> Share
                     </button>
@@ -274,8 +334,55 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
               </div>
             )}
 
-          <div className="flex items-start gap-2 rounded-xl bg-[#F7F4EC] px-3.5 py-3 text-xs text-[#778078]">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#7599A3]" />
+          {canTriage && (
+            <div className="border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                  Operator / Admin Triage
+                </div>
+                <span className="text-[11px] font-mono text-[var(--cg-muted)]">
+                  Role: {user?.role}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {STATUS_OPTIONS.map((opt) => {
+                  const isActive = signal.status === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={updatingStatus || isActive}
+                      onClick={() => handleStatusChange(opt.value)}
+                      className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${
+                        isActive
+                          ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
+                          : "bg-[var(--cg-surface)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)] cursor-pointer disabled:opacity-50"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {statusError && (
+                <p className="text-xs text-[var(--cg-crimson)] font-medium">
+                  {statusError}
+                </p>
+              )}
+              {statusMessage && (
+                <p className="text-xs text-[#2D6A4F] font-medium">
+                  {statusMessage}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-start gap-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] px-3.5 py-3 text-xs text-[var(--cg-muted)]">
+            <AlertCircle
+              className="w-4 h-4 shrink-0 mt-0.5 text-[var(--cg-teal)]"
+              aria-hidden="true"
+            />
             <span>
               {signal.type === "observation"
                 ? "Community observations, not an accessibility or safety certification. Conditions can change."

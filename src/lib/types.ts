@@ -1,3 +1,5 @@
+export type UserRole = "user" | "operator" | "admin";
+
 export type SignalType = "observation" | "civic_issue";
 export type SignalStatus = "submitted" | "needs_review" | "resolved";
 export type PriorityLevel = "low" | "medium" | "high";
@@ -9,6 +11,14 @@ export type SeatingLevel = "Available" | "Limited" | "None" | "Unknown";
 export type ShadeLevel = "High" | "Some" | "Low" | "Unknown";
 export type AvailabilityStatus = "Available" | "Unavailable" | "Unknown";
 export type ObstructionLevel = "None" | "Temporary" | "Significant" | "Unknown";
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  organizationName?: string;
+}
 
 export interface ParkabilityAttributes {
   path_surface: PathSurface;
@@ -93,16 +103,28 @@ export type FacilityOption = (typeof FACILITY_OPTIONS)[number];
 
 export type AccessType = "Open Access" | "Reservable" | "Request Based";
 
-export type VerificationStatus = "Demo Listing" | "Community Contributed" | "Not Verified";
+export type VerificationStatus =
+  | "Demo Listing"
+  | "Verified Operator"
+  | "Community Contributed"
+  | "Not Verified";
+
+export interface SpacePricing {
+  currency: string;
+  baseSlotPrice: number;
+  dayPassPrice: number;
+  isFreeEntry: boolean;
+}
 
 export interface OpenSpace {
   id: string;
   name: string;
   category: SpaceCategory;
   city: string;
+  country?: string;
   locality: string;
   address: string;
-  coordinates?: { lat: number; lng: number };
+  coordinates: { lat: number; lng: number };
   description: string;
   images: string[];
   accentColor: string;
@@ -113,6 +135,12 @@ export interface OpenSpace {
   accessType: AccessType;
   verificationStatus: VerificationStatus;
   accessibilityHighlights: string[];
+  capacity: number;
+  currentOccupancy: number;
+  occupancyUpdatedAt: string;
+  pricing: SpacePricing;
+  ownerUserId?: string;
+  listingStatus?: "active" | "paused";
   isDemo: boolean;
 }
 
@@ -148,6 +176,13 @@ export type BookingStatus =
   | "Cancelled"
   | "Completed";
 
+export type PaymentStatus =
+  | "free"
+  | "pending_payment"
+  | "pending_approval"
+  | "paid"
+  | "refunded";
+
 export interface Booking {
   id: string;
   reference: string;
@@ -164,8 +199,119 @@ export interface Booking {
   };
   status: BookingStatus;
   accessType: AccessType;
+  userId?: string;
+  passType?: "slot" | "day_pass" | "open_visit";
+  paymentStatus?: PaymentStatus;
+  amountPaid?: number;
+  currency?: string;
+  discountApplied?: number;
+  transactionId?: string;
+  operatorNote?: string;
+  updatedAt?: string;
   isDemo: boolean;
   createdAt: string;
+}
+
+export interface CheckInEvent {
+  id: string;
+  spaceId: string;
+  userId?: string;
+  visitorName: string;
+  action: "checkin" | "checkout";
+  partySize: number;
+  occupancyAfter: number;
+  createdAt: string;
+}
+
+export interface SaasPlan {
+  id: string;
+  audience: "visitor" | "operator";
+  name: string;
+  tagline: string;
+  monthlyPriceUsd: number;
+  annualPriceUsd: number;
+  currency: "USD";
+  features: string[];
+  discountPct: number;
+  includedDayPasses: number;
+  maxListings: number;
+  platformFeePct: number;
+  highlighted?: boolean;
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  userEmail: string;
+  planId: string;
+  audience: "visitor" | "operator";
+  billingCycle: "monthly" | "annual";
+  status: "active" | "cancelled";
+  priceUsd: number;
+  remainingDayPasses: number;
+  startedAt: string;
+  renewsAt: string;
+  cancelledAt?: string;
+}
+
+export interface Transaction {
+  id: string;
+  reference: string;
+  userId?: string;
+  userEmail?: string;
+  kind: "booking" | "subscription";
+  bookingId?: string;
+  subscriptionId?: string;
+  spaceId?: string;
+  ownerUserId?: string;
+  amount: number;
+  platformFee: number;
+  netOperatorAmount: number;
+  currency: string;
+  amountUsd: number;
+  platformFeeUsd: number;
+  netOperatorAmountUsd: number;
+  paymentBrand: string;
+  last4: string;
+  status: "succeeded" | "refunded";
+  createdAt: string;
+}
+
+export interface StoredUser {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: UserRole;
+  organizationName?: string;
+  createdAt: string;
+}
+
+export interface DatabaseSchema {
+  spaces: OpenSpace[];
+  resources: ReservableResource[];
+  slots: AvailabilitySlot[];
+  bookings: Booking[];
+  signals: CommunitySignal[];
+  users: StoredUser[];
+  checkins: CheckInEvent[];
+  subscriptions: Subscription[];
+  transactions: Transaction[];
+}
+
+export type LiveEventType =
+  | "space:occupancy"
+  | "space:updated"
+  | "booking:created"
+  | "booking:updated"
+  | "signal:created"
+  | "signal:updated"
+  | "transaction:created";
+
+export interface LiveEvent {
+  type: LiveEventType;
+  payload: unknown;
+  timestamp: string;
 }
 
 export interface UserPreference {
