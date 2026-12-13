@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Clock, MapPin, Bookmark } from "lucide-react";
 import { OpenSpace } from "@/lib/types";
 import { useSignals } from "./SignalContext";
@@ -13,11 +14,15 @@ const ACCESS_BADGE: Record<OpenSpace["accessType"], string> = {
 };
 
 export function SpaceCard({ space }: { space: OpenSpace }) {
+  const router = useRouter();
   const { preferences, toggleSaveSpace } = useSignals();
   const isSaved = preferences.savedSpaces.includes(space.id);
 
   return (
-    <article className="group flex flex-col justify-between bg-[var(--cg-surface)] border border-[var(--cg-border)] hover:border-[var(--cg-crimson)] transition-colors overflow-hidden">
+    <article
+      onClick={() => router.push(`/spaces/${space.id}`)}
+      className="group flex flex-col justify-between bg-[var(--cg-surface)] border border-[var(--cg-border)] hover:border-[var(--cg-crimson)] transition-colors overflow-hidden cursor-pointer"
+    >
       {/* Editorial Color-Blocked Visual Header */}
       <div
         className="relative h-40 p-5 flex flex-col justify-between text-[var(--cg-cream)]"
@@ -35,7 +40,10 @@ export function SpaceCard({ space }: { space: OpenSpace }) {
             )}
             <button
               type="button"
-              onClick={() => toggleSaveSpace(space.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSaveSpace(space.id);
+              }}
               aria-label={isSaved ? `Unsave ${space.name}` : `Save ${space.name}`}
               aria-pressed={isSaved}
               className="p-1.5 bg-black/25 hover:bg-black/45 transition-colors cursor-pointer"

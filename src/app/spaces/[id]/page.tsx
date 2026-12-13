@@ -26,6 +26,7 @@ export default function SpaceDetailPage() {
     resources,
     slots,
     signals,
+    bookings,
     preferences,
     toggleSaveSpace,
     createBooking,
@@ -67,6 +68,7 @@ export default function SpaceDetailPage() {
     spaceResources[0]?.id ?? ""
   );
   const [visitorName, setVisitorName] = useState("");
+  const [visitorContact, setVisitorContact] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(
@@ -90,6 +92,12 @@ export default function SpaceDetailPage() {
     );
   }
 
+  const todayStr = new Date().toISOString().split("T")[0];
+  const selectedResource = spaceResources.find(
+    (r) => r.id === (selectedResourceId || spaceResources[0]?.id)
+  );
+  const maxCapacity = selectedResource?.capacity ?? 80;
+
   const isSaved = preferences.savedSpaces.includes(space.id);
   const activeResourceSlots = slots.filter(
     (sl) => sl.resourceId === (selectedResourceId || spaceResources[0]?.id)
@@ -108,6 +116,12 @@ export default function SpaceDetailPage() {
 
   const handleConfirmBooking = () => {
     setBookingError(null);
+    if (space.accessType === "Request Based" && !visitorContact.trim()) {
+      setBookingError(
+        "Please provide an email or phone number for operator follow-up."
+      );
+      return;
+    }
     const status =
       space.accessType === "Request Based" ? "Pending" : "Confirmed";
     const res = createBooking({
@@ -116,10 +130,11 @@ export default function SpaceDetailPage() {
       visitDate,
       startTime,
       endTime,
-      visitorCount,
+      visitorCount: Math.min(maxCapacity, visitorCount),
       activity,
       visitorDetails: {
         name: visitorName.trim() || "Guest Visitor",
+        contact: visitorContact.trim() || undefined,
       },
       status,
       accessType: space.accessType,
@@ -185,9 +200,19 @@ export default function SpaceDetailPage() {
             <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
               {space.name}
             </h1>
-            <p className="flex items-center gap-1.5 text-sm opacity-90">
-              <MapPin className="w-4 h-4 shrink-0" />
-              {space.address}
+            <p className="flex flex-wrap items-center gap-3 text-sm opacity-90">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 shrink-0" />
+                {space.address}
+              </span>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${space.name} ${space.address}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline text-xs font-mono uppercase bg-black/25 px-2.5 py-1 hover:bg-black/40"
+              >
+                Get Directions ↗
+              </a>
             </p>
           </div>
         </div>
@@ -405,7 +430,16 @@ export default function SpaceDetailPage() {
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {activeResourceSlots.map((sl) => {
-                      const disabled = sl.status !== "Available";
+                      const hasConflict = bookings.some(
+                        (b) =>
+                          b.resourceId === sl.resourceId &&
+                          b.visitDate === visitDate &&
+                          b.status !== "Cancelled" &&
+                          b.status !== "Rejected" &&
+                          !(sl.endTime <= b.startTime || sl.startTime >= b.endTime)
+                      );
+                      const disabled = sl.status !== "Available" || hasConflict;
+                      const slotLabel = hasConflict ? "Booked" : sl.status;
                       const selected =
                         startTime === sl.startTime && endTime === sl.endTime;
                       return (
@@ -425,7 +459,7 @@ export default function SpaceDetailPage() {
                                 : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)] cursor-pointer"
                           }`}
                         >
-                          {sl.startTime}–{sl.endTime} ({sl.status})
+                          {sl.startTime}–{sl.endTime} ({slotLabel})
                         </button>
                       );
                     })}
@@ -440,6 +474,7 @@ export default function SpaceDetailPage() {
                   </label>
                   <input
                     type="date"
+                    min={todayStr}
                     value={visitDate}
                     onChange={(e) => setVisitDate(e.target.value)}
                     className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
@@ -447,15 +482,17 @@ export default function SpaceDetailPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    <Users className="w-3.5 h-3.5" /> Visitors
+                    <Users className="w-3.5 h-3.5" /> Visitors (max {maxCapacity})
                   </label>
                   <input
                     type="number"
                     min={1}
-                    max={80}
+                    max={maxCapacity}
                     value={visitorCount}
                     onChange={(e) =>
-                      setVisitorCount(Math.max(1, Number(e.target.value)))
+                      setVisitorCount(
+                        Math.min(maxCapacity, Math.max(1, Number(e.target.value)))
+                      )
                     }
                     className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
                   />
@@ -518,6 +555,21 @@ export default function SpaceDetailPage() {
                   className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
                 />
               </div>
+
+              {space.accessType === "Request Based" && (
+                <div className="space-y-1">
+                  <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                    Contact (Email or Phone) *
+                  </label>
+                  <input
+                    type="text"
+                    value={visitorContact}
+                    onChange={(e) => setVisitorContact(e.target.value)}
+                    placeholder="Required for operator follow-up"
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
+                  />
+                </div>
+              )}
 
               {bookingError && (
                 <p className="text-xs text-[var(--cg-crimson)] font-medium">

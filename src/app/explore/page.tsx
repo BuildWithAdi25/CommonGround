@@ -15,11 +15,13 @@ import { SpaceCard } from "@/components/SpaceCard";
 
 function ExploreContent() {
   const searchParams = useSearchParams();
-  const { spaces, selectedCity, setSelectedCity } = useSignals();
+  const { spaces, selectedCity, setSelectedCity, preferences } = useSignals();
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState(searchParams.get("category") ?? "");
   const [activity, setActivity] = useState(searchParams.get("activity") ?? "");
+  const [visitDate, setVisitDate] = useState(searchParams.get("date") ?? "");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [accessType, setAccessType] = useState<AccessType | "">("");
   const [selectedFacilities, setSelectedFacilities] = useState<
     FacilityOption[]
@@ -41,6 +43,8 @@ function ExploreContent() {
     setQuery("");
     setCategory("");
     setActivity("");
+    setVisitDate("");
+    setSavedOnly(false);
     setAccessType("");
     setSelectedFacilities([]);
     setSelectedCity(null);
@@ -49,6 +53,7 @@ function ExploreContent() {
   const filteredSpaces = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = spaces.filter((space) => {
+      if (savedOnly && !preferences.savedSpaces.includes(space.id)) return false;
       if (selectedCity && space.city !== selectedCity) return false;
       if (category && space.category !== category) return false;
       if (activity && !space.activities.includes(activity as never))
@@ -77,6 +82,8 @@ function ExploreContent() {
     selectedCity,
     category,
     activity,
+    savedOnly,
+    preferences.savedSpaces,
     accessType,
     selectedFacilities,
     query,
@@ -188,7 +195,27 @@ function ExploreContent() {
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setSavedOnly((v) => !v)}
+                className={`px-2.5 py-1 text-xs font-medium border cursor-pointer transition-colors ${
+                  savedOnly
+                    ? "bg-[var(--cg-amber)] text-[var(--cg-ink)] border-[var(--cg-ink)]"
+                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                }`}
+              >
+                Saved ({preferences.savedSpaces.length})
+              </button>
+
+              <input
+                type="date"
+                value={visitDate}
+                onChange={(e) => setVisitDate(e.target.value)}
+                aria-label="Filter by visit date"
+                className="px-2.5 py-1 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+              />
+
               <select
                 value={sortBy}
                 onChange={(e) =>

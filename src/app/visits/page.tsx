@@ -16,10 +16,14 @@ const STATUS_STYLE: Record<BookingStatus, string> = {
 };
 
 export default function MyVisitsPage() {
-  const { bookings, spaces, cancelBooking } = useSignals();
+  const { bookings, spaces, cancelBooking, rescheduleBooking } = useSignals();
   const [filter, setFilter] = useState<
     "all" | "Confirmed" | "Pending" | "Cancelled"
   >("all");
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+  const [newDate, setNewDate] = useState("");
+  const [newStart, setNewStart] = useState("");
+  const [newEnd, setNewEnd] = useState("");
 
   const filtered = bookings.filter((b) =>
     filter === "all" ? true : b.status === filter
@@ -134,16 +138,79 @@ export default function MyVisitsPage() {
                         View Space
                       </Link>
                       {booking.status !== "Cancelled" && (
-                        <button
-                          type="button"
-                          onClick={() => cancelBooking(booking.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-[var(--cg-crimson)] border border-[var(--cg-crimson)]/30 hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
-                        >
-                          <XCircle className="w-3.5 h-3.5" /> Cancel (Demo)
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRescheduleId(booking.id);
+                              setNewDate(booking.visitDate);
+                              setNewStart(booking.startTime);
+                              setNewEnd(booking.endTime);
+                            }}
+                            className="px-3 py-1.5 border border-[var(--cg-border)] font-medium hover:border-[var(--cg-ink)] cursor-pointer"
+                          >
+                            Reschedule
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => cancelBooking(booking.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-[var(--cg-crimson)] border border-[var(--cg-crimson)]/30 hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Cancel (Demo)
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
+
+                  {rescheduleId === booking.id && (
+                    <div className="pt-3 border-t border-[var(--cg-border)] grid sm:grid-cols-4 gap-2 items-end">
+                      <input
+                        type="date"
+                        value={newDate}
+                        onChange={(e) => setNewDate(e.target.value)}
+                        className="px-2 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+                      />
+                      <input
+                        type="time"
+                        value={newStart}
+                        onChange={(e) => setNewStart(e.target.value)}
+                        className="px-2 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+                      />
+                      <input
+                        type="time"
+                        value={newEnd}
+                        onChange={(e) => setNewEnd(e.target.value)}
+                        className="px-2 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+                      />
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (newDate && newEnd > newStart) {
+                              rescheduleBooking(
+                                booking.id,
+                                newDate,
+                                newStart,
+                                newEnd
+                              );
+                              setRescheduleId(null);
+                            }
+                          }}
+                          className="flex-1 py-1.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-semibold cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRescheduleId(null)}
+                          className="px-2 py-1.5 border border-[var(--cg-border)] text-xs cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             })}

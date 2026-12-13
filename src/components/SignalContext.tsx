@@ -186,6 +186,11 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
       saveBookings(next);
       return next;
     });
+    fetch(`/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel" }),
+    }).catch(() => {});
   };
 
   const rescheduleBooking = (
@@ -212,6 +217,16 @@ export function SignalProvider({ children }: { children: React.ReactNode }) {
       saveBookings(next);
       return next;
     });
+    fetch(`/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "reschedule",
+        visitDate,
+        startTime,
+        endTime,
+      }),
+    }).catch(() => {});
   };
 
   const resetDemoData = () => {

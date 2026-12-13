@@ -156,8 +156,8 @@ export function Navbar() {
                   Where local observations meet collective civic action.
                 </p>
                 <p className="text-sm text-[var(--cg-cream)]/80 max-w-md leading-relaxed">
-                  Every comfort check and issue report in Kamala Nehru Park &
-                  Deccan feeds into one shared neighbourhood record.
+                  Every comfort check and issue report across Pune, Bengaluru,
+                  and Mumbai feeds into one shared open-space record.
                 </p>
               </div>
 
