@@ -5,12 +5,22 @@ import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
 import { MobileNav } from "@/components/MobileNav";
 import { PageTransitionCurtain } from "@/components/PageTransitionCurtain";
+import { CookieBanner } from "@/components/CookieBanner";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "CommonGround — Turn nearby signals into collective action",
+  title: {
+    default: "CommonGround — Find your space. Plan your time. Make it yours.",
+    template: "%s | CommonGround",
+  },
   description:
-    "Community-powered public space intelligence for Kamala Nehru Park / Deccan, Pune. Explore Parkability comfort observations and CivicSignal issue reports.",
+    "A location-independent open-space discovery, visit-planning, reservation, and community intelligence platform.",
+  openGraph: {
+    title: "CommonGround — Find your space. Plan your time. Make it yours.",
+    description:
+      "Discover parks, open grounds, waterfronts, and community spaces. Assess accessibility and plan your visit.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -38,10 +48,21 @@ export default function RootLayout({
               </div>
               <div className="md:col-span-6 grid sm:grid-cols-2 gap-8 text-sm">
                 <div className="space-y-2">
-                  <p className="text-xs text-[var(--cg-cream)]/60">Location</p>
+                  <p className="text-xs text-[var(--cg-cream)]/60">Contact & Legal</p>
                   <p className="font-display text-lg tracking-wide">
-                    KAMALA NEHRU PARK, DECCAN, PUNE
+                    HELLO@COMMONGROUND.ORG
                   </p>
+                  <p className="text-xs text-[var(--cg-cream)]/70">
+                    Pune, Maharashtra, India
+                  </p>
+                  <div className="flex flex-wrap gap-4 pt-2 text-xs">
+                    <Link href="/privacy" className="underline hover:text-[var(--cg-coral)]">
+                      Privacy Policy
+                    </Link>
+                    <Link href="/terms" className="underline hover:text-[var(--cg-coral)]">
+                      Terms & Conditions
+                    </Link>
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <p className="text-xs text-[var(--cg-cream)]/60">Explore</p>
@@ -74,6 +95,7 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <MobileNav />
           </Suspense>
+          <CookieBanner />
         </SignalProvider>
       </body>
     </html>
