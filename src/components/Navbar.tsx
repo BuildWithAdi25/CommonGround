@@ -42,16 +42,15 @@ export function Navbar() {
         aria-label="Primary rail navigation"
         className="hidden md:flex fixed inset-y-0 left-0 w-14 z-50 bg-[var(--cg-crimson-rail)] text-[var(--cg-cream)] flex-col items-center justify-between py-4 border-r border-black/20"
       >
-        {/* Top Stacked Wordmark */}
+        {/* Top CG Monogram */}
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className="font-display text-[11px] leading-[0.88] tracking-tight text-center hover:text-[var(--cg-coral)] transition-colors px-1"
+          className="font-display text-2xl leading-none tracking-tight text-center hover:scale-105 transition-transform px-1"
           aria-label="CommonGround Home"
         >
-          COMM
-          <br />
-          ON
+          <span className="text-[var(--cg-coral)]">C</span>
+          <span className="text-[var(--cg-amber)]">G</span>
         </Link>
 
         {/* Center Menu Toggle (= / ×) */}

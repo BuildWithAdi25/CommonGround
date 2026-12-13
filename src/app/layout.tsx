@@ -5,6 +5,7 @@ import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
 import { MobileNav } from "@/components/MobileNav";
 import { PageTransitionCurtain } from "@/components/PageTransitionCurtain";
+import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
 import { CookieBanner } from "@/components/CookieBanner";
 import Link from "next/link";
 
@@ -36,7 +37,11 @@ export default function RootLayout({
             <PageTransitionCurtain />
             <Navbar />
           </Suspense>
-          <main className="flex-1 md:pl-14 pb-20 md:pb-0">{children}</main>
+          <main className="flex-1 md:pl-14 pb-20 md:pb-0">
+            <Suspense fallback={null}>
+              <PageTransitionWrapper>{children}</PageTransitionWrapper>
+            </Suspense>
+          </main>
           <footer className="md:pl-14 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-14 border-t border-white/10">
             <div className="max-w-7xl mx-auto grid md:grid-cols-12 gap-10 items-start">
               <div className="md:col-span-6">
