@@ -5,6 +5,7 @@ import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
 import { MobileNav } from "@/components/MobileNav";
 import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
+import { PageTransitionCurtain } from "@/components/PageTransitionCurtain";
 import { CookieBanner } from "@/components/CookieBanner";
 import { InteractiveCursor } from "@/components/InteractiveCursor";
 import Link from "next/link";
@@ -33,6 +34,7 @@ export default function RootLayout({
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--cg-cream)] text-[var(--cg-ink)] selection:bg-[var(--cg-coral)] selection:text-[var(--cg-cream)]">
         <SignalProvider>
+          <PageTransitionCurtain />
           <InteractiveCursor />
           <Navbar />
           <main className="flex-1 md:pl-14 pb-20 md:pb-0">
