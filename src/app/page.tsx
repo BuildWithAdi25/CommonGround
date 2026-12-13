@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, Calendar, Compass, MapPin, Search } from "lucide-react";
 import { ACTIVITY_CATEGORIES, SPACE_CATEGORIES } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
@@ -13,6 +13,14 @@ import { AnatomyCivicRig } from "@/components/AnatomyCivicRig";
 export default function HomePage() {
   const router = useRouter();
   const { spaces, signals, selectedCity, setSelectedCity } = useSignals();
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll();
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const panelY = useTransform(heroProgress, [0, 1], ["0%", "14%"]);
+  const headlineY = useTransform(heroProgress, [0, 1], ["0%", "18%"]);
 
   const [locationQuery, setLocationQuery] = useState("");
   const [activityQuery, setActivityQuery] = useState("");
@@ -39,13 +47,24 @@ export default function HomePage() {
 
   return (
     <div className="w-full">
+      {/* Scroll Progress Indicator */}
+      <motion.div
+        aria-hidden="true"
+        className="fixed top-0 left-0 md:left-14 right-0 h-[3px] bg-[var(--cg-coral)] origin-left z-50 pointer-events-none"
+        style={{ scaleX: scrollYProgress }}
+      />
+
       {/* 1. MONUMENTAL DIAGONAL-SPLIT HERO */}
-      <section className="relative min-h-[86vh] w-full bg-[var(--cg-crimson)] text-[var(--cg-cream)] overflow-hidden flex flex-col justify-between p-6 sm:p-10 lg:p-14">
-        <div
+      <section
+        ref={heroRef}
+        className="relative min-h-[86vh] w-full bg-[var(--cg-crimson)] text-[var(--cg-cream)] overflow-hidden flex flex-col justify-between p-6 sm:p-10 lg:p-14"
+      >
+        <motion.div
           aria-hidden="true"
           className="hidden md:block absolute inset-y-0 right-0 w-[40%] bg-chevron-coral"
           style={{
             clipPath: "polygon(18% 0, 100% 0, 100% 100%, 0% 100%)",
+            y: panelY,
           }}
         />
 
@@ -90,6 +109,7 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          style={{ y: headlineY }}
           className="relative z-10 my-auto py-6 max-w-5xl"
         >
           <h1 className="font-display text-[clamp(3.2rem,9.5vw,8rem)] leading-[0.86] tracking-tight text-[var(--cg-coral)]">
@@ -111,13 +131,15 @@ export default function HomePage() {
         <div className="relative z-10 flex flex-wrap items-center gap-4">
           <Link
             href="/explore"
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
+            data-cursor="EXPLORE"
+            className="inline-flex items-center gap-2 px-6 py-3.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] active:scale-[0.98] transition-all"
           >
             EXPLORE SPACES <ArrowRight className="w-5 h-5" />
           </Link>
           <Link
             href="/explore?mode=plan"
-            className="inline-flex items-center gap-2 px-6 py-3.5 border border-[var(--cg-cream)]/50 text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] transition-colors"
+            data-cursor="PLAN"
+            className="inline-flex items-center gap-2 px-6 py-3.5 border border-[var(--cg-cream)]/50 text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] active:scale-[0.98] transition-all"
           >
             PLAN YOUR VISIT <ArrowRight className="w-5 h-5" />
           </Link>
