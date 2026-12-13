@@ -23,8 +23,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
-  cacheComponents: true,
-  partialPrefetching: true,
   async headers() {
     return [
       {

@@ -33,14 +33,9 @@ export default function RootLayout({
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--cg-cream)] text-[var(--cg-ink)] selection:bg-[var(--cg-coral)] selection:text-[var(--cg-cream)]">
         <SignalProvider>
-          <Suspense fallback={null}>
-            <PageTransitionCurtain />
-            <Navbar />
-          </Suspense>
+          <Navbar />
           <main className="flex-1 md:pl-14 pb-20 md:pb-0">
-            <Suspense fallback={null}>
-              <PageTransitionWrapper>{children}</PageTransitionWrapper>
-            </Suspense>
+            <PageTransitionWrapper>{children}</PageTransitionWrapper>
           </main>
           <footer className="md:pl-14 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-14 border-t border-white/10">
             <div className="max-w-7xl mx-auto grid md:grid-cols-12 gap-10 items-start">
@@ -97,9 +92,7 @@ export default function RootLayout({
               </div>
             </div>
           </footer>
-          <Suspense fallback={null}>
-            <MobileNav />
-          </Suspense>
+          <MobileNav />
           <CookieBanner />
         </SignalProvider>
       </body>
