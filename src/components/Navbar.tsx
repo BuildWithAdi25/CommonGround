@@ -76,7 +76,7 @@ export function Navbar() {
         <Link
           href="/explore"
           onClick={() => setMenuOpen(false)}
-          className="text-[10px] font-bold tracking-[0.16em] uppercase [writing-mode:vertical-rl] rotate-180 hover:text-[var(--cg-coral)] transition-colors"
+          className="mb-8 text-[10px] font-bold tracking-[0.16em] uppercase [writing-mode:vertical-rl] rotate-180 hover:text-[var(--cg-coral)] transition-colors"
         >
           Explore
         </Link>

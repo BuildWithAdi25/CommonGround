@@ -44,7 +44,7 @@ export function AnatomyCivicRig({
       {/* Card Header */}
       <div className="flex items-center justify-between text-xs font-mono opacity-75 mb-3">
         <span>Fig 1</span>
-        <span>Civic Signal Rig · Deccan</span>
+        <span>Civic Signal Rig · Live</span>
       </div>
 
       {/* Isometric SVG */}
@@ -158,13 +158,12 @@ export function AnatomyCivicRig({
             strokeWidth="0.8"
           />
 
-          {/* Dial Face & Animated Needle */}
+          {/* Dial Face & Animated Needle (centered on crimson housing) */}
           <ellipse
-            cx="282"
+            cx="260"
             cy="115"
-            rx="18"
-            ry="22"
-            transform="skewY(-26)"
+            rx="16"
+            ry="20"
             fill="#F5ECE0"
             stroke="#111111"
             strokeWidth="1.2"
@@ -172,19 +171,19 @@ export function AnatomyCivicRig({
           <motion.g
             animate={{ rotate: needleAngle }}
             transition={{ type: "spring", stiffness: 180, damping: 18 }}
-            style={{ originX: "282px", originY: "115px" }}
+            style={{ originX: "260px", originY: "115px" }}
           >
             <line
-              x1="282"
+              x1="260"
               y1="115"
-              x2="282"
-              y2="98"
+              x2="260"
+              y2="99"
               stroke="#F2542D"
               strokeWidth="2.2"
               strokeLinecap="round"
             />
           </motion.g>
-          <circle cx="282" cy="115" r="2.6" fill="#111111" />
+          <circle cx="260" cy="115" r="2.6" fill="#111111" />
 
           {/* Connecting Conduit Wire */}
           <path
@@ -200,12 +199,35 @@ export function AnatomyCivicRig({
       </div>
 
       {/* Card Footer */}
-      <div className="flex items-center justify-between text-xs font-mono pt-3 border-t border-[var(--cg-border-light)]">
-        <span className="opacity-70">Click rig to toggle channel</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono pt-3 border-t border-[var(--cg-border-light)]">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveMode("parkability")}
+            className={`px-2 py-0.5 cursor-pointer transition-colors ${
+              activeMode === "parkability"
+                ? "bg-[var(--cg-teal)] text-[var(--cg-cream)]"
+                : "bg-white/10 text-[var(--cg-cream)]/70 hover:text-[var(--cg-cream)]"
+            }`}
+          >
+            Parkability
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMode("civicsignal")}
+            className={`px-2 py-0.5 cursor-pointer transition-colors ${
+              activeMode === "civicsignal"
+                ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] font-semibold"
+                : "bg-white/10 text-[var(--cg-cream)]/70 hover:text-[var(--cg-cream)]"
+            }`}
+          >
+            CivicSignal
+          </button>
+        </div>
         <span className="text-[var(--cg-coral)] font-semibold">
           {activeMode === "parkability"
-            ? `PARKABILITY · ${parkabilityCount} OBS (${comfortRatio}%)`
-            : `CIVICSIGNAL · ${civicCount} REPORTS`}
+            ? `${parkabilityCount} OBS (${comfortRatio}%)`
+            : `${civicCount} REPORTS`}
         </span>
       </div>
     </figure>
