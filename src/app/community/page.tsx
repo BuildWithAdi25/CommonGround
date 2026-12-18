@@ -2,10 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Megaphone, Radio, Search, Trees } from "lucide-react";
+import { ArrowRight, Megaphone, Radio, Search, Trees } from "lucide-react";
 import { SignalStatus, SignalType } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
 import { SignalCard } from "@/components/SignalCard";
+import { TopographicPattern } from "@/components/TopographicPattern";
 
 export default function CommunityPage() {
   const { signals, spaces, liveConnected } = useSignals();
@@ -54,12 +55,16 @@ export default function CommunityPage() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      <section className="bg-[var(--cg-amber)] text-[var(--cg-ink)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/15">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono uppercase tracking-widest opacity-85">
-              <span>Parkability &amp; CivicSignal Feed</span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[var(--cg-ink)] text-[var(--cg-cream)]">
+      {/* Topographic Obsidian Editorial Header */}
+      <section className="relative overflow-hidden bg-[var(--cg-ink)] text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-12 border-b-2 border-[var(--cg-coral)]">
+        <TopographicPattern variant="obsidian" />
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono uppercase tracking-widest">
+              <span className="text-[var(--cg-amber)]">
+                Parkability &amp; CivicSignal Feed
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] border border-[var(--cg-coral)]/50">
                 <Radio
                   className={`w-3 h-3 ${liveConnected ? "text-[var(--cg-coral)]" : "opacity-50"}`}
                   aria-hidden="true"
@@ -67,10 +72,10 @@ export default function CommunityPage() {
                 {liveConnected ? "LIVE STREAM" : "SYNCED"}
               </span>
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.75rem,7.2vw,5.5rem)] leading-[0.86]">
               COMMUNITY
             </h1>
-            <p className="font-editorial italic text-lg sm:text-xl max-w-2xl opacity-90">
+            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-cream)]/90 max-w-2xl">
               Browse community-contributed comfort observations and civic issue
               reports across global open spaces.
             </p>
@@ -79,24 +84,28 @@ export default function CommunityPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href={parkHref}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-teal)] transition-colors"
+              className="group inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-teal)] text-[var(--cg-cream)] border border-white/25 font-display text-base tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
             >
-              <Trees className="w-4 h-4" /> + ADD OBSERVATION
+              <Trees className="w-4 h-4" />
+              <span>+ ADD OBSERVATION</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
               href={civicHref}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors"
+              className="group inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] border border-[var(--cg-coral)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
             >
-              <Megaphone className="w-4 h-4" /> + REPORT ISSUE
+              <Megaphone className="w-4 h-4" />
+              <span>+ REPORT ISSUE</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-8">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 space-y-8">
         {/* Quick Stats Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4">
             <div className="text-[11px] font-mono uppercase text-[var(--cg-muted)]">
               Total Signals
             </div>
@@ -104,7 +113,7 @@ export default function CommunityPage() {
               {signals.length}
             </div>
           </div>
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4">
             <div className="text-[11px] font-mono uppercase text-[var(--cg-muted)]">
               Parkability Notes
             </div>
@@ -112,7 +121,7 @@ export default function CommunityPage() {
               {obsCount}
             </div>
           </div>
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4">
             <div className="text-[11px] font-mono uppercase text-[var(--cg-muted)]">
               Civic Reports
             </div>
@@ -120,7 +129,7 @@ export default function CommunityPage() {
               {civicCount}
             </div>
           </div>
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4">
             <div className="text-[11px] font-mono uppercase text-[var(--cg-muted)]">
               Resolved
             </div>
@@ -131,7 +140,7 @@ export default function CommunityPage() {
         </div>
 
         {/* Filters */}
-        <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -144,10 +153,10 @@ export default function CommunityPage() {
                 key={t.value}
                 type="button"
                 onClick={() => setTypeFilter(t.value)}
-                className={`px-3 py-1.5 text-xs font-medium cursor-pointer border ${
+                className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer border transition-colors ${
                   typeFilter === t.value
-                    ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
-                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                    ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[var(--cg-crimson)]"
+                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)]"
                 }`}
               >
                 {t.label}
@@ -160,7 +169,7 @@ export default function CommunityPage() {
                 setStatusFilter(e.target.value as SignalStatus | "all")
               }
               aria-label="Filter by status"
-              className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+              className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs font-mono"
             >
               <option value="all">All Statuses</option>
               <option value="submitted">Submitted</option>
@@ -172,7 +181,7 @@ export default function CommunityPage() {
               value={spaceFilter}
               onChange={(e) => setSpaceFilter(e.target.value)}
               aria-label="Filter by open space"
-              className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs max-w-[220px]"
+              className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs font-mono max-w-[220px]"
             >
               <option value="">All Spaces</option>
               {spaces.map((sp) => (
@@ -197,7 +206,7 @@ export default function CommunityPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-10 text-center space-y-3">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-10 text-center space-y-3">
             <p className="font-display text-2xl text-[var(--cg-ink)]">
               NO COMMUNITY SIGNALS MATCH
             </p>

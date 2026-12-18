@@ -35,23 +35,31 @@ export function MobileNav() {
     return base;
   }, [user]);
 
+  const gridColsClass =
+    items.length >= 8
+      ? "auto-cols-[minmax(44px,1fr)]"
+      : "auto-cols-[minmax(48px,1fr)]";
+
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--cg-ink)] text-[var(--cg-cream)] border-t border-white/10"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--cg-ink)] text-[var(--cg-cream)] border-t border-[var(--cg-border-light)]"
     >
-      <div className="grid grid-flow-col auto-cols-[minmax(56px,1fr)] overflow-x-auto h-16">
+      <div className={`grid grid-flow-col ${gridColsClass} overflow-x-auto h-16`}>
         {items.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active =
+            href === "/"
+              ? pathname === "/"
+              : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 px-1.5 text-[10px] font-medium transition-colors whitespace-nowrap ${
+              className={`flex flex-col items-center justify-center gap-0.5 px-0.5 text-[8.5px] leading-tight tracking-tight font-medium transition-colors whitespace-nowrap min-w-0 ${
                 active
                   ? "text-[var(--cg-coral)]"
-                  : "text-[var(--cg-cream)]/70 hover:text-[var(--cg-cream)]"
+                  : "text-[var(--cg-cream)]/75 hover:text-[var(--cg-cream)]"
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />

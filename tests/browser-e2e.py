@@ -140,7 +140,7 @@ def run_desktop_suite(browser, base_url: str) -> None:
     assert page.locator("h1").count() >= 1
     body_text = page.locator("body").inner_text()
     assert "COMMONGROUND" in body_text.upper()
-    assert "34" in body_text or "VERIFIED" in body_text.upper()
+    assert "36" in body_text or "VERIFIED" in body_text.upper()
     # Test city switcher on Home with newly added cities
     for city in ["London", "New York", "Tokyo", "New Delhi"]:
         city_btn = page.get_by_role("button", name=city, exact=False)
@@ -157,7 +157,7 @@ def run_desktop_suite(browser, base_url: str) -> None:
     assert "EXPLORE SPACES" in page.locator("h1").inner_text()
 
     # Filter by newly added city London and visitDate
-    page.get_by_text("34 Verified Places", exact=False).first.wait_for(timeout=8000)
+    page.get_by_text("36 Verified Places", exact=False).first.wait_for(timeout=8000)
     date_input = page.locator('input[type="date"]').first
     date_input.fill(future_date_1)
     city_select = page.get_by_label("Filter by city")
@@ -220,15 +220,17 @@ def run_desktop_suite(browser, base_url: str) -> None:
     tracker.check_images(page, "/profile")
     print("  [OK] /profile register, sign out, sign in")
 
-    # 4. Pricing (/pricing) — Visitor & Operator tiers + Visitor Plus subscription checkout
+    # 4. Pricing (/pricing) — defaults to Operator / Host Tiers on HEAD; verify Operator Growth then switch to Visitor Passes -> Local Pass
     goto_ready(page, f"{base_url}/pricing")
-    page.get_by_text("Visitor Plus", exact=False).first.wait_for(timeout=8000)
+    page.get_by_text("Operator Growth", exact=False).first.wait_for(timeout=8000)
+    page.get_by_role("button", name="Visitor Passes", exact=False).click()
+    page.get_by_text("Local Pass", exact=False).first.wait_for(timeout=6000)
     page.get_by_role("button", name="Operator / Host Tiers", exact=False).click()
     page.get_by_text("Operator Growth", exact=False).first.wait_for(timeout=6000)
     page.get_by_role("button", name="Visitor Passes", exact=False).click()
 
-    # Subscribe to Visitor Plus
-    plus_card = page.locator("article", has_text="Visitor Plus").first
+    # Subscribe to Local Pass (visitor-plus)
+    plus_card = page.locator("article", has_text="Local Pass").first
     plus_card.get_by_role("button").first.click()
     # CheckoutModal opens
     modal = page.get_by_role("dialog", name="CommonGround SaaS Checkout")
@@ -236,9 +238,9 @@ def run_desktop_suite(browser, base_url: str) -> None:
     modal.get_by_role("button", name="Use Test Visa").click()
     modal.locator('button[type="submit"]').click()
 
-    page.get_by_text("2 day passes remaining", exact=False).wait_for(timeout=8000)
+    page.get_by_text("1 day pass remaining", exact=False).wait_for(timeout=8000)
     tracker.check_images(page, "/pricing")
-    print("  [OK] /pricing Visitor/Operator tiers + Visitor Plus subscription checkout")
+    print("  [OK] /pricing Visitor/Operator tiers + Local Pass subscription checkout")
 
     # 5. Space Detail (/spaces/vetal-tekdi-pune & /spaces/empress-garden-pune)
     goto_ready(page, f"{base_url}/spaces/vetal-tekdi-pune")
@@ -346,12 +348,15 @@ def run_desktop_suite(browser, base_url: str) -> None:
     vetal_card.get_by_role("button", name="Save").click()
     page.get_by_text(future_date_2, exact=False).first.wait_for(timeout=6000)
 
-    # Cancel & Refund Empress Garden paid booking
+    # Verify Digital Entry Pass then Cancel & Refund Empress Garden paid booking
     empress_card = page.locator("article", has_text="Empress Botanical Garden").first
+    empress_card.get_by_role("button", name="Show Pass").click()
+    empress_card.get_by_text("Digital Entry Pass", exact=False).first.wait_for(timeout=6000)
+    empress_card.get_by_role("button", name="Hide Pass").click()
     empress_card.get_by_role("button", name="Cancel & Refund").click()
     empress_card.get_by_text("Refunded", exact=False).first.wait_for(timeout=6000)
     tracker.check_images(page, "/visits")
-    print("  [OK] /visits tracking, reschedule, and Cancel & Refund")
+    print("  [OK] /visits tracking, Digital Entry Pass, reschedule, and Cancel & Refund")
 
     # 7. Parkability & CivicSignal deep-links -> Community
     goto_ready(
@@ -467,6 +472,7 @@ def run_desktop_suite(browser, base_url: str) -> None:
         }"""
     )
 
+    paid_ref = None
     if op_spaces_info.get("createdId"):
         # Complete a paid checkout booking on Hudson Pier Courtyard so Local Currency Breakdown renders non-zero formatted currency
         paid_checkout_res = page.evaluate(
@@ -500,6 +506,7 @@ def run_desktop_suite(browser, base_url: str) -> None:
             },
         )
         assert paid_checkout_res["status"] == 201, f"Expected 201 paid booking on operator space, got {paid_checkout_res}"
+        paid_ref = paid_checkout_res["body"].get("booking", {}).get("reference")
 
     if op_spaces_info.get("claimedId"):
         page.evaluate(
@@ -525,6 +532,12 @@ def run_desktop_suite(browser, base_url: str) -> None:
     op_page.get_by_text("Local Currency Breakdown:", exact=False).wait_for(timeout=8000)
     op_body = op_page.locator("body").inner_text()
     assert "₹0 (" not in op_body and "$0 (" not in op_body, f"Local Currency Breakdown rendered zero amount:\n{op_body}"
+
+    if paid_ref:
+        ref_input = op_page.get_by_label("Check in by booking reference")
+        ref_input.fill(paid_ref)
+        op_page.get_by_role("button", name="Check In", exact=True).click()
+        op_page.get_by_text(f"Checked in {paid_ref}", exact=False).wait_for(timeout=6000)
 
     if op_page.get_by_role("button", name="Approve").count() > 0:
         op_page.get_by_role("button", name="Approve").first.click()

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   X,
   MapPin,
@@ -13,9 +14,11 @@ import {
   Megaphone,
   AlertCircle,
   ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 import { CommunitySignal, SignalStatus } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
+import { TopographicPattern } from "@/components/TopographicPattern";
 
 interface SignalDetailModalProps {
   signal: CommunitySignal;
@@ -124,9 +127,14 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
     }
   };
 
+  const isLocalBlobOrData = Boolean(
+    signal.image &&
+      (signal.image.startsWith("data:") || signal.image.startsWith("blob:"))
+  );
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cg-ink)]/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--cg-ink)]/70 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="detail-modal-title"
@@ -136,13 +144,14 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[var(--cg-surface)] px-5 py-4 border-b border-[var(--cg-border)]">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="sticky top-0 z-10 relative overflow-hidden flex items-center justify-between gap-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-5 py-4 border-b-2 border-[var(--cg-coral)]">
+          <TopographicPattern variant="obsidian" />
+          <div className="relative z-10 flex items-center gap-2 flex-wrap">
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider border ${
                 signal.type === "observation"
-                  ? "bg-[var(--cg-teal)]/15 text-[var(--cg-teal)] border-[var(--cg-teal)]/30"
-                  : "bg-[var(--cg-coral)]/15 text-[var(--cg-crimson)] border-[var(--cg-coral)]/40"
+                  ? "bg-[var(--cg-teal)] text-[var(--cg-cream)] border-[var(--cg-teal)]"
+                  : "bg-[var(--cg-coral)] text-[var(--cg-ink)] border-[var(--cg-coral)] font-semibold"
               }`}
             >
               {signal.type === "observation" ? (
@@ -153,12 +162,12 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
               {signal.type === "observation" ? "Parkability" : "CivicSignal"}
             </span>
             <span
-              className={`px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider ${statusInfo.classes}`}
+              className={`px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider bg-[var(--cg-surface)] ${statusInfo.classes}`}
             >
               {statusInfo.label}
             </span>
             {signal.isDemo && (
-              <span className="px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider bg-[var(--cg-cream)] text-[var(--cg-muted)] border border-[var(--cg-border)]">
+              <span className="px-2.5 py-0.5 text-xs font-mono uppercase tracking-wider bg-white/10 text-[var(--cg-cream)] border border-white/25">
                 Sample
               </span>
             )}
@@ -167,7 +176,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="p-2 text-[var(--cg-muted)] hover:text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] border border-transparent hover:border-[var(--cg-border)] transition-colors cursor-pointer"
+            className="relative z-10 p-2 text-[var(--cg-cream)]/80 hover:text-[var(--cg-cream)] hover:bg-[var(--cg-crimson)] border border-white/20 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -177,11 +186,11 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
           <div>
             <h2
               id="detail-modal-title"
-              className="font-display text-2xl sm:text-3xl text-[var(--cg-ink)] leading-tight"
+              className="font-display text-3xl sm:text-4xl text-[var(--cg-ink)] leading-[0.92] break-words"
             >
               {signal.title}
             </h2>
-            <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[var(--cg-muted)]">
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[var(--cg-muted)] font-mono">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-[var(--cg-crimson)]" aria-hidden="true" />
                 {signal.location}
@@ -191,31 +200,37 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
                 {formattedDate}
               </span>
               {signal.priority && (
-                <span className="inline-flex items-center gap-1.5 font-mono uppercase text-xs text-[var(--cg-ink)] bg-[var(--cg-cream)] border border-[var(--cg-border)] px-2 py-0.5">
+                <span className="inline-flex items-center gap-1.5 uppercase text-xs text-[var(--cg-ink)] bg-[var(--cg-cream)] border border-[var(--cg-ink)] px-2 py-0.5">
                   Priority: {signal.priority}
                 </span>
               )}
             </div>
             {linkedSpace && (
-              <div className="mt-2">
+              <div className="mt-3">
                 <Link
                   href={`/spaces/${linkedSpace.id}`}
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] underline underline-offset-4 hover:text-[var(--cg-coral)]"
+                  className="group inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] underline underline-offset-4 hover:text-[var(--cg-coral)]"
                 >
-                  Space: {linkedSpace.name} ({linkedSpace.city})
+                  <span>
+                    Space: {linkedSpace.name} ({linkedSpace.city})
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
             )}
           </div>
 
           {signal.image && (
-            <div className="overflow-hidden border border-[var(--cg-border)] bg-[var(--cg-cream)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div className="relative w-full h-64 sm:h-72 overflow-hidden border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)]">
+              <Image
                 src={signal.image}
                 alt={signal.title}
-                className="w-full max-h-72 object-cover"
+                fill
+                sizes="(max-width: 768px) 100vw, 672px"
+                loading="eager"
+                unoptimized={isLocalBlobOrData}
+                className="object-cover"
               />
             </div>
           )}
@@ -262,7 +277,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
           )}
 
           {signal.type === "civic_issue" && signal.suggestedAction && (
-            <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-4">
+            <div className="bg-[var(--cg-cream)] border-l-4 border-[var(--cg-crimson)] border-y border-r border-[var(--cg-border)] p-4">
               <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] mb-1">
                 Suggested Next Action
               </h3>
@@ -309,7 +324,7 @@ export function SignalDetailModal({ signal, onClose }: SignalDetailModalProps) {
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
                   >
                     {copied ? (
                       <>

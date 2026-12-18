@@ -4,6 +4,7 @@ import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Check,
   CheckCircle2,
   CreditCard,
@@ -18,6 +19,16 @@ import { SAAS_PLANS, formatMoney } from "@/lib/plansData";
 import { SaasPlan, Subscription } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { TopographicPattern } from "@/components/TopographicPattern";
+
+const INR_PRICE_MAP: Record<string, { monthly: number; annual: number }> = {
+  "visitor-free": { monthly: 0, annual: 0 },
+  "visitor-plus": { monthly: 199, annual: 1910 },
+  "visitor-pro": { monthly: 499, annual: 4790 },
+  "operator-starter": { monthly: 0, annual: 0 },
+  "operator-growth": { monthly: 1499, annual: 14390 },
+  "operator-enterprise": { monthly: 3999, annual: 38390 },
+};
 
 function PricingInner() {
   const searchParams = useSearchParams();
@@ -28,19 +39,10 @@ function PricingInner() {
   const [audience, setAudience] = useState<"visitor" | "operator">(
     initialAudience
   );
-  const [currency, setCurrency] = useState<"INR" | "USD">("INR");
+  const [currency, setCurrency] = useState<"USD" | "INR">("USD");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">(
     "monthly"
   );
-
-  const INR_PRICE_MAP: Record<string, { monthly: number; annual: number }> = {
-    "visitor-free": { monthly: 0, annual: 0 },
-    "visitor-plus": { monthly: 199, annual: 1910 },
-    "visitor-pro": { monthly: 499, annual: 4790 },
-    "operator-starter": { monthly: 0, annual: 0 },
-    "operator-growth": { monthly: 1499, annual: 14390 },
-    "operator-enterprise": { monthly: 3999, annual: 38390 },
-  };
 
   const formatPlanPrice = (plan: SaasPlan) => {
     if (currency === "INR") {
@@ -60,6 +62,7 @@ function PricingInner() {
       billingCycle === "monthly" ? plan.monthlyPriceUsd : plan.annualPriceUsd;
     return formatMoney(usd, "USD");
   };
+
   const [checkoutPlan, setCheckoutPlan] = useState<SaasPlan | null>(null);
   const [guestPromptPlan, setGuestPromptPlan] = useState<SaasPlan | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -116,47 +119,63 @@ function PricingInner() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      {/* Hero */}
-      <section className="bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/15">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[var(--cg-amber)]">
+      {/* Topographic Crimson Hero */}
+      <section className="relative overflow-hidden bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-14 sm:py-18 border-b-2 border-[var(--cg-ink)]">
+        <TopographicPattern variant="crimson" />
+
+        {/* Right Diagonal Vermilion Wedge */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block absolute inset-y-0 right-0 w-[26%] bg-[var(--cg-coral)] overflow-hidden pointer-events-none"
+          style={{ clipPath: "polygon(35% 0, 100% 0, 100% 100%, 0% 100%)" }}
+        >
+          <TopographicPattern variant="vermilion" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-4 max-w-3xl">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[var(--cg-coral)]">
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               Visitor Passes &amp; Operator SaaS Tiers
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.8rem,7vw,6.2rem)] leading-[0.86] break-words min-w-0">
               PLANS &amp; PASSES
             </h1>
-            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-cream)]/90 max-w-2xl">
-              Save on timed-entry reservations and day passes across 34+ open
+            <p className="font-editorial italic text-xl sm:text-2xl text-[var(--cg-cream)]/90 max-w-2xl leading-snug">
+              Save on timed-entry reservations and day passes across 36+ open
               spaces, or host and monetize public venues with live capacity
               controls.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/explore"
-              className="px-4 py-2.5 border border-[var(--cg-cream)]/40 text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] transition-colors"
+              className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--cg-cream)]/50 bg-black/25 text-xs font-mono uppercase tracking-wider text-[var(--cg-cream)] hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] transition-colors"
             >
-              Browse Spaces
+              <span>Browse Spaces</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
               href="/operator"
-              className="px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
+              className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--cg-ink)] text-[var(--cg-cream)] border border-white/25 font-display text-lg tracking-wide hover:bg-[var(--cg-cream)] hover:text-[var(--cg-ink)] transition-colors"
             >
-              OPERATOR PORTAL
+              <span>OPERATOR PORTAL</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
+            <span className="hidden sm:block pl-2 text-[11px] font-mono uppercase tracking-[0.2em] [writing-mode:vertical-rl] text-[var(--cg-cream)] md:text-[var(--cg-ink)] font-semibold">
+              SAAS · PASSES
+            </span>
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-8">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 space-y-8">
         {/* Active Subscriptions Banner */}
         {user && activeSubscriptions.length > 0 && (
           <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--cg-border)] pb-3">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--cg-teal)]">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--cg-ink)]/15 pb-3">
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--cg-teal)] font-semibold">
                 <UserCheck className="w-4 h-4" aria-hidden="true" />
                 Active Memberships for {user.name}
               </div>
@@ -175,7 +194,7 @@ function PricingInner() {
                 return (
                   <div
                     key={sub.id}
-                    className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -219,14 +238,14 @@ function PricingInner() {
         )}
 
         {actionMessage && (
-          <div className="bg-[var(--cg-surface)] border border-[#2D6A4F] px-4 py-3 text-sm text-[#2D6A4F] flex items-center gap-2">
+          <div className="bg-[var(--cg-surface)] border-2 border-[#2D6A4F] px-4 py-3 text-sm text-[#2D6A4F] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{actionMessage}</span>
           </div>
         )}
 
         {actionError && (
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-crimson)] px-4 py-3 text-sm text-[var(--cg-crimson)]">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-crimson)] px-4 py-3 text-sm text-[var(--cg-crimson)]">
             {actionError}
           </div>
         )}
@@ -260,7 +279,7 @@ function PricingInner() {
                   setGuestPromptPlan(null);
                   setCheckoutPlan(target);
                 }}
-                className="px-4 py-2.5 border border-[var(--cg-border)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] cursor-pointer"
+                className="px-4 py-2.5 border border-[var(--cg-ink)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] cursor-pointer"
               >
                 Open Checkout Gate
               </button>
@@ -275,9 +294,9 @@ function PricingInner() {
           </div>
         )}
 
-        {/* Audience & Billing Toggles */}
-        <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex border border-[var(--cg-ink)] bg-[var(--cg-cream)] p-0.5">
+        {/* Audience, Currency & Billing Toggles */}
+        <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="inline-flex border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)] p-0.5">
             <button
               type="button"
               onClick={() => setAudience("visitor")}
@@ -302,33 +321,60 @@ function PricingInner() {
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono uppercase text-[var(--cg-muted)]">
-              Billing Cycle:
-            </span>
-            <div className="inline-flex border border-[var(--cg-border)] bg-[var(--cg-cream)] p-0.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex border border-[var(--cg-ink)]/30 bg-[var(--cg-cream)] p-0.5">
               <button
                 type="button"
-                onClick={() => setBillingCycle("monthly")}
-                className={`px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
-                  billingCycle === "monthly"
-                    ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                onClick={() => setCurrency("USD")}
+                className={`px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
+                  currency === "USD"
+                    ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
                     : "text-[var(--cg-ink)]"
                 }`}
               >
-                Monthly
+                USD ($)
               </button>
               <button
                 type="button"
-                onClick={() => setBillingCycle("annual")}
-                className={`px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
-                  billingCycle === "annual"
-                    ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                onClick={() => setCurrency("INR")}
+                className={`px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
+                  currency === "INR"
+                    ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
                     : "text-[var(--cg-ink)]"
                 }`}
               >
-                Annual (Save ~20%)
+                INR (₹)
               </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline text-xs font-mono uppercase text-[var(--cg-muted)]">
+                Billing:
+              </span>
+              <div className="inline-flex border border-[var(--cg-ink)]/30 bg-[var(--cg-cream)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle("monthly")}
+                  className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
+                    billingCycle === "monthly"
+                      ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                      : "text-[var(--cg-ink)]"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle("annual")}
+                  className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer ${
+                    billingCycle === "annual"
+                      ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
+                      : "text-[var(--cg-ink)]"
+                  }`}
+                >
+                  Annual (Save ~20%)
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -336,21 +382,18 @@ function PricingInner() {
         {/* Plans Grid */}
         <div className="grid md:grid-cols-3 gap-6 items-stretch">
           {visiblePlans.map((plan) => {
-            const price =
-              billingCycle === "annual"
-                ? plan.annualPriceUsd
-                : plan.monthlyPriceUsd;
             const currentSub = activeForAudience(plan.audience);
             const isCurrent = currentSub?.planId === plan.id;
             const isFreeTier = plan.monthlyPriceUsd === 0;
+            const displayPrice = formatPlanPrice(plan);
 
             return (
               <article
                 key={plan.id}
-                className={`flex flex-col justify-between p-6 bg-[var(--cg-surface)] ${
+                className={`group flex flex-col justify-between p-6 bg-[var(--cg-surface)] transition-colors ${
                   plan.highlighted
                     ? "border-2 border-[var(--cg-crimson)] shadow-sm"
-                    : "border border-[var(--cg-border)]"
+                    : "border-2 border-[var(--cg-ink)] hover:border-[var(--cg-crimson)]"
                 }`}
               >
                 <div className="space-y-4">
@@ -371,18 +414,18 @@ function PricingInner() {
                   </div>
 
                   <div>
-                    <h2 className="font-display text-3xl text-[var(--cg-ink)]">
+                    <h2 className="font-display text-3xl sm:text-4xl text-[var(--cg-ink)]">
                       {plan.name}
                     </h2>
-                    <p className="text-sm text-[var(--cg-muted)] mt-1.5 leading-relaxed">
+                    <p className="font-editorial italic text-base text-[var(--cg-muted)] mt-1 leading-snug">
                       {plan.tagline}
                     </p>
                   </div>
 
-                  <div className="py-4 border-y border-[var(--cg-border)]">
+                  <div className="py-4 border-y border-[var(--cg-ink)]/15">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-display text-5xl text-[var(--cg-ink)]">
-                        ${price}
+                        {displayPrice}
                       </span>
                       <span className="text-xs font-mono uppercase text-[var(--cg-muted)]">
                         {isFreeTier
@@ -394,7 +437,7 @@ function PricingInner() {
                     </div>
                     {!isFreeTier && billingCycle === "annual" && (
                       <p className="text-xs font-mono text-[var(--cg-teal)] mt-1">
-                        Equivalent to ${(plan.annualPriceUsd / 12).toFixed(2)}/mo
+                        Equivalent to ${(plan.annualPriceUsd / 12).toFixed(2)}/mo USD
                       </p>
                     )}
                   </div>
@@ -402,7 +445,7 @@ function PricingInner() {
                   {/* Key Metrics */}
                   {plan.audience === "visitor" ? (
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-2.5">
+                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/15 p-2.5">
                         <span className="block font-mono uppercase text-[10px] text-[var(--cg-muted)]">
                           Slot Discount
                         </span>
@@ -410,7 +453,7 @@ function PricingInner() {
                           {plan.discountPct}% Off
                         </span>
                       </div>
-                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-2.5">
+                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/15 p-2.5">
                         <span className="block font-mono uppercase text-[10px] text-[var(--cg-muted)]">
                           Day Passes
                         </span>
@@ -421,7 +464,7 @@ function PricingInner() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-2.5">
+                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/15 p-2.5">
                         <span className="block font-mono uppercase text-[10px] text-[var(--cg-muted)]">
                           Max Listings
                         </span>
@@ -431,7 +474,7 @@ function PricingInner() {
                             : `Up to ${plan.maxListings}`}
                         </span>
                       </div>
-                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-2.5">
+                      <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/15 p-2.5">
                         <span className="block font-mono uppercase text-[10px] text-[var(--cg-muted)]">
                           Platform Fee
                         </span>
@@ -458,28 +501,30 @@ function PricingInner() {
                   </ul>
                 </div>
 
-                <div className="pt-6 mt-6 border-t border-[var(--cg-border)]">
+                <div className="pt-6 mt-6 border-t border-[var(--cg-ink)]/15">
                   {isFreeTier ? (
                     plan.audience === "operator" ? (
                       <Link
                         href="/operator"
-                        className="w-full inline-flex items-center justify-center gap-2 py-3 border border-[var(--cg-ink)] bg-[var(--cg-cream)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
+                        className="group/btn w-full inline-flex items-center justify-center gap-2 py-3 border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
                       >
-                        OPEN OPERATOR PORTAL
+                        <span>OPEN OPERATOR PORTAL</span>
+                        <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                       </Link>
                     ) : (
                       <Link
                         href="/explore"
-                        className="w-full inline-flex items-center justify-center gap-2 py-3 border border-[var(--cg-ink)] bg-[var(--cg-cream)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
+                        className="group/btn w-full inline-flex items-center justify-center gap-2 py-3 border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
                       >
-                        EXPLORE FREE SPACES
+                        <span>EXPLORE FREE SPACES</span>
+                        <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                       </Link>
                     )
                   ) : isCurrent ? (
                     <button
                       type="button"
                       disabled
-                      className="w-full py-3 bg-[#2D6A4F]/15 border border-[#2D6A4F] text-[#2D6A4F] font-display text-lg tracking-wide cursor-default"
+                      className="w-full py-3 bg-[#2D6A4F]/15 border-2 border-[#2D6A4F] text-[#2D6A4F] font-display text-lg tracking-wide cursor-default"
                     >
                       CURRENT ACTIVE PLAN
                     </button>
@@ -487,14 +532,15 @@ function PricingInner() {
                     <button
                       type="button"
                       onClick={() => handleSelectPlan(plan)}
-                      className={`w-full inline-flex items-center justify-center gap-2 py-3 font-display text-lg tracking-wide transition-colors cursor-pointer ${
+                      className={`group/btn w-full inline-flex items-center justify-center gap-2 py-3 font-display text-lg tracking-wide transition-colors cursor-pointer ${
                         plan.highlighted
-                          ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] hover:bg-[var(--cg-crimson-deep)]"
+                          ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)]"
                           : "bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-[var(--cg-crimson)]"
                       }`}
                     >
                       <CreditCard className="w-4 h-4" aria-hidden="true" />
-                      SUBSCRIBE TO {plan.name.toUpperCase()}
+                      <span>SUBSCRIBE TO {plan.name.toUpperCase()}</span>
+                      <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                     </button>
                   )}
                 </div>
@@ -504,7 +550,7 @@ function PricingInner() {
         </div>
 
         {/* Operator Note */}
-        <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <ShieldCheck
               className="w-5 h-5 text-[var(--cg-teal)] shrink-0 mt-0.5"

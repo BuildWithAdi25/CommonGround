@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   CreditCard,
   Lock,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/types";
 import { formatMoney, toUsd } from "@/lib/plansData";
 import { useSignals } from "./SignalContext";
+import { TopographicPattern } from "./TopographicPattern";
 
 export interface CheckoutModalProps {
   open: boolean;
@@ -94,7 +96,9 @@ function CheckoutModalInner({
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Payment form state
-  const [cardholderName, setCardholderName] = useState("");
+  const [cardholderName, setCardholderName] = useState(
+    () => user?.name || bookingDraft?.visitorName || ""
+  );
   const [cardNumber, setCardNumber] = useState("4242 4242 4242 4242");
   const [expiry, setExpiry] = useState("12/28");
   const [cvv, setCvv] = useState("424");
@@ -120,12 +124,6 @@ function CheckoutModalInner({
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
   }, [handleClose]);
-
-  const resolvedCardholder =
-    cardholderName ||
-    user?.name ||
-    bookingDraft?.visitorName ||
-    "";
 
   const activeVisitorSub = useMemo(
     () =>
@@ -180,7 +178,11 @@ function CheckoutModalInner({
         };
       }
 
-      if (activeVisitorPlan && activeVisitorPlan.discountPct > 0 && baseAmount > 0) {
+      if (
+        activeVisitorPlan &&
+        activeVisitorPlan.discountPct > 0 &&
+        baseAmount > 0
+      ) {
         const discountAmount =
           Math.round(baseAmount * (activeVisitorPlan.discountPct / 100) * 100) /
           100;
@@ -188,7 +190,10 @@ function CheckoutModalInner({
           currency,
           baseAmount,
           discountAmount,
-          finalAmount: Math.max(0, Math.round((baseAmount - discountAmount) * 100) / 100),
+          finalAmount: Math.max(
+            0,
+            Math.round((baseAmount - discountAmount) * 100) / 100
+          ),
           discountLabel: `${activeVisitorPlan.name} (${activeVisitorPlan.discountPct}% off)`,
           usingDayPassCredit: false,
         };
@@ -212,7 +217,14 @@ function CheckoutModalInner({
       discountLabel: null,
       usingDayPassCredit: false,
     };
-  }, [mode, plan, billingCycle, bookingDraft, activeVisitorSub, activeVisitorPlan]);
+  }, [
+    mode,
+    plan,
+    billingCycle,
+    bookingDraft,
+    activeVisitorSub,
+    activeVisitorPlan,
+  ]);
 
   const needsAuthGate = mode === "subscription" && !user;
 
@@ -247,6 +259,7 @@ function CheckoutModalInner({
       }
       if (data?.user) {
         setAuthUser(data.user);
+        setCardholderName((prev) => prev || data.user.name || "");
       }
     } catch {
       setAuthError("Network error during authentication.");
@@ -259,7 +272,7 @@ function CheckoutModalInner({
     e.preventDefault();
     setError(null);
 
-    const holder = resolvedCardholder.trim();
+    const holder = cardholderName.trim();
     const digits = cardNumber.replace(/\D/g, "");
     if (!holder) {
       setError("Please enter the cardholder name.");
@@ -350,16 +363,22 @@ function CheckoutModalInner({
       role="dialog"
       aria-modal="true"
       aria-label="CommonGround SaaS Checkout"
-      className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[80] bg-[#111111]/80 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-xl bg-[var(--cg-cream)] border-2 border-[var(--cg-ink)] shadow-2xl overflow-hidden my-auto">
-        {/* Modal Header */}
-        <div className="bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-6 py-4 flex items-center justify-between border-b border-[var(--cg-ink)]">
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--cg-coral)]">
+      <div className="w-full max-w-xl bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] shadow-[8px_8px_0px_rgba(17,17,17,0.5)] overflow-hidden my-auto">
+        {/* Topographic Crimson/Vermilion Modal Header */}
+        <div className="relative bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-5 sm:px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-[var(--cg-ink)] overflow-hidden">
+          <TopographicPattern variant="crimson" />
+          <div
+            aria-hidden="true"
+            className="hidden sm:block absolute inset-y-0 right-0 w-24 bg-[var(--cg-coral)]/25"
+            style={{ clipPath: "polygon(35% 0, 100% 0, 100% 100%, 0% 100%)" }}
+          />
+          <div className="relative z-10 min-w-0">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--cg-coral)] block">
               CommonGround Commercial Checkout
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl leading-none mt-0.5">
+            <h2 className="font-display text-2xl sm:text-3xl leading-[0.9] mt-0.5 break-words">
               {receipt
                 ? "PAYMENT CONFIRMED"
                 : mode === "subscription"
@@ -371,19 +390,19 @@ function CheckoutModalInner({
             type="button"
             onClick={handleClose}
             aria-label="Close checkout modal"
-            className="p-1.5 bg-black/25 hover:bg-black/45 cursor-pointer"
+            className="relative z-10 p-1.5 bg-[#111111]/55 border border-white/25 hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div className="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto bg-[var(--cg-surface)]">
           {receipt ? (
             /* ── RECEIPT SCREEN ── */
             <div className="space-y-4">
-              <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
+              <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
-                  <CheckCircle2 className="w-5 h-5" />
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <span>
                     {receipt.booking
                       ? receipt.booking.status === "Pending"
@@ -392,12 +411,12 @@ function CheckoutModalInner({
                       : "Subscription Activated"}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-[var(--cg-border)]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-[var(--cg-border)]">
                   <div>
                     <span className="block font-mono uppercase text-[10px] text-[var(--cg-muted)]">
                       Transaction Ref
                     </span>
-                    <span className="font-mono font-semibold text-[var(--cg-ink)]">
+                    <span className="font-mono font-semibold text-[var(--cg-ink)] break-all">
                       {receipt.transaction.reference}
                     </span>
                   </div>
@@ -439,9 +458,10 @@ function CheckoutModalInner({
                   <Link
                     href="/visits"
                     onClick={handleClose}
-                    className="flex-1 py-2.5 px-4 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg text-center tracking-wide"
+                    className="group flex-1 py-2.5 px-4 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg text-center tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    VIEW IN MY VISITS
+                    <span>VIEW IN MY VISITS</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                   </Link>
                 ) : (
                   <Link
@@ -449,17 +469,20 @@ function CheckoutModalInner({
                       plan?.audience === "operator" ? "/operator" : "/explore"
                     }
                     onClick={handleClose}
-                    className="flex-1 py-2.5 px-4 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg text-center tracking-wide"
+                    className="group flex-1 py-2.5 px-4 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg text-center tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    {plan?.audience === "operator"
-                      ? "OPEN OPERATOR PORTAL"
-                      : "EXPLORE SPACES"}
+                    <span>
+                      {plan?.audience === "operator"
+                        ? "OPEN OPERATOR PORTAL"
+                        : "EXPLORE SPACES"}
+                    </span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-2.5 border border-[var(--cg-ink)] text-xs font-mono uppercase cursor-pointer"
+                  className="px-4 py-2.5 border-[1.5px] border-[var(--cg-ink)] bg-[var(--cg-cream)] text-xs font-mono uppercase cursor-pointer hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
                 >
                   Close
                 </button>
@@ -468,7 +491,7 @@ function CheckoutModalInner({
           ) : needsAuthGate ? (
             /* ── GUEST SIGN-IN GATE FOR SUBSCRIPTIONS ── */
             <div className="space-y-4">
-              <div className="bg-[var(--cg-amber)]/20 border border-[var(--cg-ink)] p-4 space-y-1.5">
+              <div className="bg-[var(--cg-amber)]/20 border-[1.5px] border-[var(--cg-ink)] p-4 space-y-1.5">
                 <p className="text-xs font-mono uppercase font-bold text-[var(--cg-ink)]">
                   Account Required for Subscriptions
                 </p>
@@ -479,7 +502,7 @@ function CheckoutModalInner({
                 </p>
               </div>
 
-              <div className="flex gap-2 border-b border-[var(--cg-border)] pb-3">
+              <div className="flex flex-wrap gap-2 border-b border-[var(--cg-border)] pb-3 items-center">
                 <button
                   type="button"
                   onClick={() => {
@@ -489,7 +512,7 @@ function CheckoutModalInner({
                   className={`px-3 py-1.5 text-xs font-mono uppercase cursor-pointer ${
                     authMode === "login"
                       ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
-                      : "bg-[var(--cg-surface)] border border-[var(--cg-border)]"
+                      : "bg-[var(--cg-cream)] border border-[var(--cg-border)]"
                   }`}
                 >
                   Sign In
@@ -503,7 +526,7 @@ function CheckoutModalInner({
                   className={`px-3 py-1.5 text-xs font-mono uppercase cursor-pointer ${
                     authMode === "register"
                       ? "bg-[var(--cg-ink)] text-[var(--cg-cream)]"
-                      : "bg-[var(--cg-surface)] border border-[var(--cg-border)]"
+                      : "bg-[var(--cg-cream)] border border-[var(--cg-border)]"
                   }`}
                 >
                   Register
@@ -511,7 +534,7 @@ function CheckoutModalInner({
                 <Link
                   href="/profile?redirect=/pricing"
                   onClick={handleClose}
-                  className="ml-auto px-3 py-1.5 text-xs underline text-[var(--cg-crimson)]"
+                  className="ml-auto px-3 py-1.5 text-xs font-mono underline text-[var(--cg-crimson)]"
                 >
                   Open Profile Auth ↗
                 </Link>
@@ -525,7 +548,7 @@ function CheckoutModalInner({
                     value={authName}
                     onChange={(e) => setAuthName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm"
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm"
                   />
                 )}
                 <input
@@ -534,7 +557,7 @@ function CheckoutModalInner({
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="Email address"
-                  className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm"
+                  className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm"
                 />
                 <input
                   type="password"
@@ -543,7 +566,7 @@ function CheckoutModalInner({
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
                   placeholder="Password (min 8 characters)"
-                  className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm"
+                  className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm"
                 />
                 {authMode === "register" && plan?.audience === "operator" && (
                   <input
@@ -551,7 +574,7 @@ function CheckoutModalInner({
                     value={authOrg}
                     onChange={(e) => setAuthOrg(e.target.value)}
                     placeholder="Organization / Park Trust Name (optional)"
-                    className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm"
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm"
                   />
                 )}
                 {authError && (
@@ -562,13 +585,16 @@ function CheckoutModalInner({
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide cursor-pointer disabled:opacity-50"
+                  className="group w-full py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
-                  {authLoading
-                    ? "AUTHENTICATING..."
-                    : authMode === "login"
-                      ? "SIGN IN & CONTINUE"
-                      : "CREATE ACCOUNT & CONTINUE"}
+                  <span>
+                    {authLoading
+                      ? "AUTHENTICATING..."
+                      : authMode === "login"
+                        ? "SIGN IN & CONTINUE"
+                        : "CREATE ACCOUNT & CONTINUE"}
+                  </span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                 </button>
               </form>
             </div>
@@ -576,7 +602,7 @@ function CheckoutModalInner({
             /* ── ORDER SUMMARY & PAYMENT FORM ── */
             <form onSubmit={handleCheckoutSubmit} className="space-y-4">
               {/* Order Summary Box */}
-              <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 space-y-2.5">
+              <div className="bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] p-4 space-y-2.5">
                 {mode === "subscription" && plan && (
                   <>
                     <div className="flex items-start justify-between gap-2">
@@ -588,14 +614,14 @@ function CheckoutModalInner({
                           {plan.name}
                         </h3>
                       </div>
-                      <span className="font-mono text-lg font-bold text-[var(--cg-crimson)]">
+                      <span className="font-mono text-lg font-bold text-[var(--cg-crimson)] shrink-0">
                         {formatMoney(pricingSummary.finalAmount, "USD")}
                         <span className="text-xs font-normal text-[var(--cg-muted)]">
                           /{billingCycle === "annual" ? "yr" : "mo"}
                         </span>
                       </span>
                     </div>
-                    <p className="text-xs text-[var(--cg-muted)]">
+                    <p className="font-editorial italic text-sm text-[var(--cg-muted)]">
                       {plan.tagline}
                     </p>
                   </>
@@ -604,16 +630,16 @@ function CheckoutModalInner({
                 {mode === "booking" && bookingDraft && (
                   <>
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[10px] font-mono uppercase text-[var(--cg-muted)]">
                           {bookingDraft.passType === "day_pass"
                             ? "Day Pass"
                             : "Timed Slot Reservation"}
                         </span>
-                        <h3 className="font-display text-xl text-[var(--cg-ink)]">
+                        <h3 className="font-display text-xl text-[var(--cg-ink)] break-words">
                           {bookingDraft.space.name}
                         </h3>
-                        <p className="text-xs text-[var(--cg-muted)]">
+                        <p className="text-xs text-[var(--cg-muted)] font-mono">
                           {bookingDraft.visitDate} · {bookingDraft.startTime}–
                           {bookingDraft.endTime} · {bookingDraft.visitorCount}{" "}
                           {bookingDraft.visitorCount === 1
@@ -637,12 +663,12 @@ function CheckoutModalInner({
                         </span>
                       </div>
                       {pricingSummary.discountAmount > 0 && (
-                        <div className="flex justify-between text-[var(--cg-teal)] font-medium">
+                        <div className="flex justify-between text-[var(--cg-teal)] font-medium gap-2">
                           <span className="inline-flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" />
+                            <Sparkles className="w-3 h-3 shrink-0" />
                             {pricingSummary.discountLabel}
                           </span>
-                          <span className="font-mono">
+                          <span className="font-mono shrink-0">
                             -
                             {formatMoney(
                               pricingSummary.discountAmount,
@@ -677,10 +703,10 @@ function CheckoutModalInner({
 
               {/* Payment Fields */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase font-semibold text-[var(--cg-ink)]">
                     <CreditCard className="w-3.5 h-3.5 text-[var(--cg-crimson)]" />
-                    Card Details (Simulated Commercial Gateway)
+                    Card Details (Simulated Gateway)
                   </span>
                   <button
                     type="button"
@@ -692,7 +718,7 @@ function CheckoutModalInner({
                       setExpiry("12/28");
                       setCvv("424");
                     }}
-                    className="text-[11px] font-mono underline text-[var(--cg-teal)] cursor-pointer"
+                    className="text-[11px] font-mono uppercase underline text-[var(--cg-teal)] hover:text-[var(--cg-crimson)] cursor-pointer"
                   >
                     Use Test Visa
                   </button>
@@ -705,10 +731,10 @@ function CheckoutModalInner({
                   <input
                     type="text"
                     required
-                    value={resolvedCardholder}
+                    value={cardholderName}
                     onChange={(e) => setCardholderName(e.target.value)}
                     placeholder="Full name on card"
-                    className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm"
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm"
                   />
                 </div>
 
@@ -723,7 +749,7 @@ function CheckoutModalInner({
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     placeholder="4242 4242 4242 4242"
-                    className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm font-mono"
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm font-mono"
                   />
                 </div>
 
@@ -738,7 +764,7 @@ function CheckoutModalInner({
                       value={expiry}
                       onChange={(e) => setExpiry(e.target.value)}
                       placeholder="12/28"
-                      className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm font-mono"
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm font-mono"
                     />
                   </div>
                   <div>
@@ -753,7 +779,7 @@ function CheckoutModalInner({
                       value={cvv}
                       onChange={(e) => setCvv(e.target.value)}
                       placeholder="424"
-                      className="w-full px-3 py-2 bg-[var(--cg-surface)] border border-[var(--cg-border)] text-sm font-mono"
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 text-sm font-mono"
                     />
                   </div>
                 </div>
@@ -779,17 +805,20 @@ function CheckoutModalInner({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-xl tracking-wide hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                className="group w-full py-3 bg-[var(--cg-coral)] text-[var(--cg-ink)] border-[1.5px] border-[var(--cg-ink)] font-display text-xl tracking-wide hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="w-5 h-5" />
-                {submitting
-                  ? "PROCESSING PAYMENT..."
-                  : pricingSummary.finalAmount === 0
-                    ? "CONFIRM & ACTIVATE"
-                    : `PAY ${formatMoney(
-                        pricingSummary.finalAmount,
-                        pricingSummary.currency
-                      )}`}
+                <span>
+                  {submitting
+                    ? "PROCESSING PAYMENT..."
+                    : pricingSummary.finalAmount === 0
+                      ? "CONFIRM & ACTIVATE"
+                      : `PAY ${formatMoney(
+                          pricingSummary.finalAmount,
+                          pricingSummary.currency
+                        )}`}
+                </span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
               </button>
             </form>
           )}

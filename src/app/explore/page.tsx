@@ -2,7 +2,13 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { LayoutGrid, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  LayoutGrid,
+  Map as MapIcon,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   ACTIVITY_CATEGORIES,
   AccessType,
@@ -14,6 +20,7 @@ import {
 import { useSignals } from "@/components/SignalContext";
 import { SpaceCard } from "@/components/SpaceCard";
 import { SpaceMapExplorer } from "@/components/SpaceMapExplorer";
+import { TopographicPattern } from "@/components/TopographicPattern";
 
 function ExploreContent() {
   const searchParams = useSearchParams();
@@ -233,71 +240,87 @@ function ExploreContent() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      {/* Header */}
-      <section className="bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-4">
+      {/* Topographic Crimson Editorial Header */}
+      <section className="relative bg-[var(--cg-crimson)] text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-10 sm:py-14 border-b-2 border-[var(--cg-ink)] overflow-hidden">
+        <TopographicPattern variant="crimson" />
+        <div
+          aria-hidden="true"
+          className="hidden md:block absolute inset-y-0 right-0 w-[26%] bg-[var(--cg-coral)]/90 pointer-events-none"
+          style={{ clipPath: "polygon(28% 0, 100% 0, 100% 100%, 0% 100%)" }}
+        >
+          <TopographicPattern variant="vermilion" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0 max-w-3xl">
             <p className="text-xs font-mono uppercase tracking-widest text-[var(--cg-coral)]">
-              Global Open Spaces Catalogue · {visibleSpaces.length} Verified Places
+              Global Open Spaces Catalogue · {visibleSpaces.length} Verified
+              Places
             </p>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.55rem,6.5vw,5rem)] leading-[0.88] text-[var(--cg-cream)]">
               EXPLORE SPACES
             </h1>
-            <p className="text-sm sm:text-base text-[var(--cg-cream)]/85 max-w-2xl">
+            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-cream)]/90 max-w-2xl leading-snug">
               Browse parks, waterfronts, and community venues across{" "}
               {cities.length} global cities. Switch between the Directory and
               Live Coordinate Map.
             </p>
           </div>
 
-          {/* Grid / Map View Toggle */}
-          <div
-            role="group"
-            aria-label="Explore view mode"
-            className="inline-flex border-2 border-[var(--cg-ink)] bg-[var(--cg-ink)]"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              aria-pressed={viewMode === "grid"}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase cursor-pointer transition-colors ${
-                viewMode === "grid"
-                  ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] font-bold"
-                  : "bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-white/10"
-              }`}
+          <div className="flex items-end gap-4">
+            {/* Grid / Map View Toggle */}
+            <div
+              role="group"
+              aria-label="Explore view mode"
+              className="inline-flex border-2 border-[var(--cg-ink)] bg-[var(--cg-ink)] shadow-[4px_4px_0px_rgba(17,17,17,0.35)]"
             >
-              <LayoutGrid className="w-4 h-4" /> Directory
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("map")}
-              aria-pressed={viewMode === "map"}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase cursor-pointer transition-colors ${
-                viewMode === "map"
-                  ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] font-bold"
-                  : "bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-white/10"
-              }`}
-            >
-              <MapIcon className="w-4 h-4" /> Interactive Map
-            </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs font-mono uppercase cursor-pointer transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] font-bold"
+                    : "bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-white/10"
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4 shrink-0" /> Directory
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                aria-pressed={viewMode === "map"}
+                className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs font-mono uppercase cursor-pointer transition-colors ${
+                  viewMode === "map"
+                    ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] font-bold"
+                    : "bg-[var(--cg-ink)] text-[var(--cg-cream)] hover:bg-white/10"
+                }`}
+              >
+                <MapIcon className="w-4 h-4 shrink-0" /> Interactive Map
+              </button>
+            </div>
+
+            <span className="hidden lg:block text-[10px] font-mono tracking-widest uppercase [writing-mode:vertical-rl] text-[var(--cg-ink)] font-semibold">
+              {cities.length} CITIES · LIVE ATLAS
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Filter Bar */}
-      <section className="bg-[var(--cg-surface)] border-b border-[var(--cg-border)] px-6 sm:px-10 lg:px-14 py-6">
+      {/* Architectural Filter Bar */}
+      <section className="bg-[var(--cg-surface)] border-b-2 border-[var(--cg-ink)] px-5 sm:px-10 lg:px-14 py-6">
         <div className="max-w-7xl mx-auto space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {/* Search */}
-            <div className="relative lg:col-span-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cg-muted)]" />
+            <div className="relative lg:col-span-2 min-w-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--cg-crimson)]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search space, city, country, or locality..."
                 aria-label="Search spaces"
-                className="w-full pl-9 pr-3 py-2.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm text-[var(--cg-ink)]"
+                className="w-full pl-9 pr-3 py-2.5 bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] text-sm text-[var(--cg-ink)] placeholder:text-[var(--cg-muted)]"
               />
             </div>
 
@@ -306,7 +329,7 @@ function ExploreContent() {
               value={selectedCity ?? ""}
               onChange={(e) => setSelectedCity(e.target.value || null)}
               aria-label="Filter by city"
-              className="px-3 py-2.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm text-[var(--cg-ink)]"
+              className="w-full px-3 py-2.5 bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] text-sm text-[var(--cg-ink)]"
             >
               <option value="">All Cities ({cities.length})</option>
               {cities.map((c) => (
@@ -321,7 +344,7 @@ function ExploreContent() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               aria-label="Filter by category"
-              className="px-3 py-2.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm text-[var(--cg-ink)]"
+              className="w-full px-3 py-2.5 bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] text-sm text-[var(--cg-ink)]"
             >
               <option value="">All Categories</option>
               {SPACE_CATEGORIES.map((c) => (
@@ -336,7 +359,7 @@ function ExploreContent() {
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
               aria-label="Filter by activity"
-              className="px-3 py-2.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm text-[var(--cg-ink)]"
+              className="w-full px-3 py-2.5 bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] text-sm text-[var(--cg-ink)]"
             >
               <option value="">All Activities</option>
               {ACTIVITY_CATEGORIES.map((a) => (
@@ -347,11 +370,12 @@ function ExploreContent() {
             </select>
           </div>
 
-          {/* Secondary Row: Access Type + Facilities + Date + Sort */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Secondary Row: Access Type + Date + Sort */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[var(--cg-border)]">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)] mr-1">
-                <SlidersHorizontal className="w-3.5 h-3.5" /> Access:
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--cg-crimson)]" />{" "}
+                Access:
               </span>
               {(["", "Open Access", "Reservable", "Request Based"] as const).map(
                 (mode) => (
@@ -359,10 +383,10 @@ function ExploreContent() {
                     key={mode || "all"}
                     type="button"
                     onClick={() => setAccessType(mode)}
-                    className={`px-2.5 py-1 text-xs font-medium border cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-mono uppercase border cursor-pointer transition-colors ${
                       accessType === mode
                         ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[var(--cg-crimson)]"
-                        : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)]"
+                        : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/25 hover:border-[var(--cg-crimson)]"
                     }`}
                   >
                     {mode || "All"}
@@ -371,26 +395,26 @@ function ExploreContent() {
               )}
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
               <button
                 type="button"
                 onClick={() => setDateNightOnly((v) => !v)}
-                className={`px-2.5 py-1 text-xs font-medium border cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 text-xs font-mono uppercase border cursor-pointer transition-colors ${
                   dateNightOnly
-                    ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] border-[var(--cg-ink)]"
-                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                    ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] border-[var(--cg-ink)] font-semibold"
+                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/25 hover:border-[var(--cg-ink)]"
                 }`}
               >
-                Date & Anniversary
+                Date &amp; Anniversary
               </button>
 
               <button
                 type="button"
                 onClick={() => setSavedOnly((v) => !v)}
-                className={`px-2.5 py-1 text-xs font-medium border cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 text-xs font-mono uppercase border cursor-pointer transition-colors ${
                   savedOnly
-                    ? "bg-[var(--cg-amber)] text-[var(--cg-ink)] border-[var(--cg-ink)]"
-                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                    ? "bg-[var(--cg-amber)] text-[var(--cg-ink)] border-[var(--cg-ink)] font-semibold"
+                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/25 hover:border-[var(--cg-ink)]"
                 }`}
               >
                 Saved ({preferences.savedSpaces.length})
@@ -401,7 +425,7 @@ function ExploreContent() {
                 value={visitDate}
                 onChange={(e) => setVisitDate(e.target.value)}
                 aria-label="Filter by visit date"
-                className="px-2.5 py-1 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs"
+                className="px-2.5 py-1 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-xs font-mono"
               />
 
               <select
@@ -412,7 +436,7 @@ function ExploreContent() {
                   )
                 }
                 aria-label="Sort spaces"
-                className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-xs font-medium"
+                className="px-3 py-1.5 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-xs font-mono uppercase"
               >
                 <option value="recommended">Sort: Recommended</option>
                 <option value="occupancy">Sort: Calmest First</option>
@@ -422,7 +446,7 @@ function ExploreContent() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--cg-crimson)] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-crimson)] hover:underline cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" /> Reset
               </button>
@@ -444,7 +468,7 @@ function ExploreContent() {
                   className={`px-2.5 py-1 text-xs border cursor-pointer transition-colors ${
                     active
                       ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
-                      : "bg-[var(--cg-surface)] text-[var(--cg-muted)] border-[var(--cg-border)] hover:text-[var(--cg-ink)]"
+                      : "bg-[var(--cg-cream)] text-[var(--cg-muted)] border-[var(--cg-border)] hover:text-[var(--cg-ink)] hover:border-[var(--cg-ink)]"
                   }`}
                 >
                   {fac}
@@ -456,10 +480,10 @@ function ExploreContent() {
       </section>
 
       {/* Main Results Area */}
-      <section className="px-6 sm:px-10 lg:px-14 py-10">
+      <section className="px-5 sm:px-10 lg:px-14 py-10">
         <div className="max-w-7xl mx-auto space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-medium text-[var(--cg-muted)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cg-border)] pb-3">
+            <p className="text-sm font-mono text-[var(--cg-muted)]">
               Showing{" "}
               <strong className="text-[var(--cg-ink)]">
                 {filteredSpaces.length}
@@ -470,7 +494,7 @@ function ExploreContent() {
             {checkInStatus && (
               <p
                 role="status"
-                className={`px-3 py-1.5 text-xs font-mono border ${
+                className={`px-3 py-1.5 text-xs font-mono border-[1.5px] ${
                   checkInStatus.type === "ok"
                     ? "bg-[var(--cg-teal)]/15 border-[var(--cg-teal)] text-[var(--cg-ink)]"
                     : "bg-[var(--cg-crimson)]/15 border-[var(--cg-crimson)] text-[var(--cg-crimson)]"
@@ -491,7 +515,7 @@ function ExploreContent() {
               onSelectSpace={(id) => setActiveMapSpaceId(id)}
             />
           ) : filteredSpaces.length === 0 ? (
-            <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-10 text-center space-y-4">
+            <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-8 sm:p-10 text-center space-y-4">
               <p className="font-display text-3xl text-[var(--cg-ink)]">
                 NO MATCHING SPACES
               </p>
@@ -502,7 +526,7 @@ function ExploreContent() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide cursor-pointer"
+                className="px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer"
               >
                 RESET FILTERS
               </button>
@@ -528,7 +552,7 @@ export default function ExplorePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-10 text-sm text-[var(--cg-muted)]">
+        <div className="min-h-screen bg-[var(--cg-cream)] p-10 font-mono text-xs uppercase tracking-widest text-[var(--cg-muted)]">
           Loading spaces…
         </div>
       }

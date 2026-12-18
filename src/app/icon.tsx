@@ -11,16 +11,19 @@ export default function Icon() {
           width: "100%",
           height: "100%",
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           background: "#7A0404",
           color: "#F5ECE0",
-          fontSize: 18,
+          fontSize: 15,
           fontWeight: 900,
+          lineHeight: 0.9,
           letterSpacing: "-0.04em",
+          borderBottom: "3px solid #F2542D",
         }}
       >
-        CG
+        <span>CG</span>
       </div>
     ),
     { ...size }

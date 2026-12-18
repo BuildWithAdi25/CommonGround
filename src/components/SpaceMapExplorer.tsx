@@ -2,19 +2,21 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Compass,
   MapPin,
   Minus,
   Plus,
   RotateCcw,
   Users,
-  CheckCircle2,
 } from "lucide-react";
 import { OpenSpace } from "@/lib/types";
 import { formatMoney } from "@/lib/plansData";
+import { getSpaceImage } from "@/lib/spaceVisuals";
 
 export interface SpaceMapExplorerProps {
   spaces: OpenSpace[];
@@ -47,7 +49,6 @@ interface ProjectedPin {
 const SVG_W = 900;
 const SVG_H = 480;
 
-// Simplified editorial continent silhouettes in equirectangular projection (lng -180..180 -> 0..900, lat 90..-90 -> 0..480)
 function geoToWorld(lat: number, lng: number): { x: number; y: number } {
   const x = ((lng + 180) / 360) * SVG_W;
   const y = ((90 - lat) / 180) * SVG_H;
@@ -75,6 +76,22 @@ const CONTINENT_PATHS: string[] = [
   "M 744,306 Q 798,292 842,318 L 856,356 Q 832,388 792,392 L 746,376 Q 730,342 744,306 Z",
 ];
 
+// Organic topographic terrain contour splines for editorial elevation backdrop
+const MAP_TOPO_CURVES: string[] = [
+  "M -20 95 C 160 40, 290 150, 470 90 C 650 30, 760 135, 930 75",
+  "M -20 165 C 180 115, 310 215, 495 160 C 670 105, 780 205, 930 150",
+  "M -20 245 C 155 195, 325 295, 510 235 C 685 180, 790 275, 930 220",
+  "M -20 330 C 170 280, 340 375, 520 315 C 695 260, 785 355, 930 305",
+  "M -20 415 C 185 370, 355 445, 535 395 C 705 350, 800 430, 930 385",
+];
+
+const CITY_TOPO_RINGS: string[] = [
+  "M 235 120 C 315 55, 525 48, 635 105 C 745 162, 765 290, 675 365 C 585 440, 335 435, 225 360 C 135 298, 155 185, 235 120 Z",
+  "M 290 152 C 352 102, 502 98, 592 142 C 678 186, 692 280, 622 336 C 552 392, 368 388, 282 332 C 212 286, 228 202, 290 152 Z",
+  "M 345 182 C 392 145, 488 142, 552 175 C 614 208, 622 272, 572 310 C 522 348, 398 345, 338 306 C 288 274, 298 218, 345 182 Z",
+  "M 398 210 C 428 188, 482 186, 518 206 C 554 226, 558 262, 528 284 C 498 306, 428 304, 394 282 C 366 264, 368 232, 398 210 Z",
+];
+
 function occupancyColor(occupancy: number, capacity: number): string {
   const ratio = capacity > 0 ? occupancy / capacity : 0;
   if (ratio >= 0.85) return "#7A0404";
@@ -98,10 +115,6 @@ interface PlacedCluster {
   rawY: number;
 }
 
-/**
- * Deterministic anisotropic collision separation for global city clusters
- * so nearby cities (e.g., Mumbai & Pune) never overlap pins or labels.
- */
 function separateCityClusters(clusters: CityCluster[]): PlacedCluster[] {
   const placed: PlacedCluster[] = clusters.map((cluster) => {
     const pt = geoToWorld(cluster.lat, cluster.lng);
@@ -148,9 +161,6 @@ function separateCityClusters(clusters: CityCluster[]): PlacedCluster[] {
   return placed;
 }
 
-/**
- * Deterministic collision separation for nearby venues in City Detail View
- */
 function separateNearbyPins(
   items: { space: OpenSpace; x: number; y: number }[],
   minDist = 42
@@ -205,11 +215,13 @@ export function SpaceMapExplorer({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(
-    null
-  );
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
 
-  // Aggregate global city clusters
   const cityClusters = useMemo<CityCluster[]>(() => {
     const map = new Map<string, OpenSpace[]>();
     for (const s of spaces) {
@@ -249,7 +261,6 @@ export function SpaceMapExplorer({
     [cityClusters]
   );
 
-  // City Detail Spaces & Projected Pins
   const citySpaces = useMemo(
     () => (selectedCity ? spaces.filter((s) => s.city === selectedCity) : []),
     [spaces, selectedCity]
@@ -349,11 +360,15 @@ export function SpaceMapExplorer({
     dragStartRef.current = null;
   };
 
+  const activeImageSrc = resolvedActiveSpace
+    ? getSpaceImage(resolvedActiveSpace)
+    : null;
+
   return (
-    <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] overflow-hidden">
+    <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] overflow-hidden min-w-0">
       {/* Map Header Bar */}
-      <div className="bg-[var(--cg-ink)] text-[var(--cg-cream)] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/15">
-        <div className="flex items-center gap-3 flex-wrap">
+      <div className="bg-[var(--cg-ink)] text-[var(--cg-cream)] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--cg-coral)]/50">
+        <div className="flex items-center gap-3 flex-wrap min-w-0">
           {selectedCity ? (
             <button
               type="button"
@@ -363,18 +378,19 @@ export function SpaceMapExplorer({
               <ArrowLeft className="w-3.5 h-3.5" /> All Cities
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase">
-              <Compass className="w-3.5 h-3.5" /> Global Atlas
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--cg-crimson)] text-[var(--cg-cream)] text-xs font-mono uppercase border border-white/15">
+              <Compass className="w-3.5 h-3.5 text-[var(--cg-coral)]" /> Global
+              Atlas
             </span>
           )}
 
-          <div>
-            <h3 className="font-display text-xl sm:text-2xl leading-none">
+          <div className="min-w-0">
+            <h3 className="font-display text-xl sm:text-2xl leading-none tracking-tight">
               {selectedCity
                 ? `${selectedCity.toUpperCase()} LIVE MAP`
                 : "GLOBAL CITY CLUSTERS"}
             </h3>
-            <p className="text-[11px] font-mono text-[var(--cg-cream)]/70">
+            <p className="text-[11px] font-mono text-[var(--cg-cream)]/75 mt-0.5">
               {selectedCity
                 ? `${citySpaces.length} verified spaces · Drag to pan or select any pin`
                 : `${cityClusters.length} cities · ${spaces.length} spaces · Click a city cluster to inspect`}
@@ -384,12 +400,14 @@ export function SpaceMapExplorer({
 
         {/* Pan/Zoom Controls for City Detail View */}
         {selectedCity && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
+              onClick={() =>
+                setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
+              }
               aria-label="Zoom out"
-              className="p-1.5 bg-white/10 hover:bg-white/20 text-[var(--cg-cream)] cursor-pointer"
+              className="p-1.5 bg-white/10 hover:bg-white/20 text-[var(--cg-cream)] cursor-pointer border border-white/15"
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -398,9 +416,11 @@ export function SpaceMapExplorer({
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))}
+              onClick={() =>
+                setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))
+              }
               aria-label="Zoom in"
-              className="p-1.5 bg-white/10 hover:bg-white/20 text-[var(--cg-cream)] cursor-pointer"
+              className="p-1.5 bg-white/10 hover:bg-white/20 text-[var(--cg-cream)] cursor-pointer border border-white/15"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -411,7 +431,7 @@ export function SpaceMapExplorer({
                 setPan({ x: 0, y: 0 });
               }}
               aria-label="Reset map view"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/10 hover:bg-white/20 text-[11px] font-mono cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/10 hover:bg-white/20 text-[11px] font-mono cursor-pointer border border-white/15"
             >
               <RotateCcw className="w-3 h-3" /> Reset
             </button>
@@ -420,10 +440,10 @@ export function SpaceMapExplorer({
       </div>
 
       {/* Main Map + Inspector Grid */}
-      <div className="grid lg:grid-cols-12">
+      <div className="grid lg:grid-cols-12 min-w-0">
         {/* Interactive SVG Canvas */}
         <div
-          className={`relative bg-[#171311] text-[var(--cg-cream)] ${
+          className={`relative bg-[#111111] text-[var(--cg-cream)] min-w-0 ${
             selectedCity ? "lg:col-span-8" : "lg:col-span-12"
           }`}
         >
@@ -439,7 +459,7 @@ export function SpaceMapExplorer({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
-            className={`w-full h-[360px] sm:h-[460px] select-none ${
+            className={`w-full h-[300px] sm:h-[440px] lg:h-[460px] select-none block ${
               selectedCity
                 ? dragging
                   ? "cursor-grabbing"
@@ -457,15 +477,26 @@ export function SpaceMapExplorer({
                 <path
                   d="M 45 0 L 0 0 0 45"
                   fill="none"
-                  stroke="rgba(245, 236, 224, 0.08)"
+                  stroke="rgba(245, 236, 224, 0.06)"
                   strokeWidth="1"
                 />
               </pattern>
             </defs>
 
-            {/* Editorial Grid Backdrop */}
-            <rect width={SVG_W} height={SVG_H} fill="#171311" />
+            {/* Editorial Obsidian + Topographic Backdrop */}
+            <rect width={SVG_W} height={SVG_H} fill="#111111" />
             <rect width={SVG_W} height={SVG_H} fill="url(#cg-map-grid)" />
+
+            {/* Flowing Organic Topographic Contour Splines */}
+            <g
+              fill="none"
+              stroke="rgba(245, 236, 224, 0.09)"
+              strokeWidth="1.15"
+            >
+              {MAP_TOPO_CURVES.map((d, idx) => (
+                <path key={`topo-curve-${idx}`} d={d} />
+              ))}
+            </g>
 
             {!selectedCity ? (
               /* ── GLOBAL CITY CLUSTERS VIEW ── */
@@ -476,7 +507,7 @@ export function SpaceMapExplorer({
                   y1={SVG_H / 2}
                   x2={SVG_W}
                   y2={SVG_H / 2}
-                  stroke="rgba(242, 84, 45, 0.22)"
+                  stroke="rgba(242, 84, 45, 0.24)"
                   strokeDasharray="4 4"
                 />
                 <line
@@ -484,7 +515,7 @@ export function SpaceMapExplorer({
                   y1={0}
                   x2={SVG_W / 2}
                   y2={SVG_H}
-                  stroke="rgba(242, 84, 45, 0.22)"
+                  stroke="rgba(242, 84, 45, 0.24)"
                   strokeDasharray="4 4"
                 />
 
@@ -493,8 +524,8 @@ export function SpaceMapExplorer({
                   <path
                     key={idx}
                     d={d}
-                    fill="#26201D"
-                    stroke="rgba(245, 236, 224, 0.14)"
+                    fill="#211917"
+                    stroke="rgba(245, 236, 224, 0.18)"
                     strokeWidth="1"
                   />
                 ))}
@@ -510,14 +541,14 @@ export function SpaceMapExplorer({
                         cy={rawY}
                         r="2.5"
                         fill="#F2A341"
-                        fillOpacity="0.8"
+                        fillOpacity="0.85"
                       />
                       <line
                         x1={rawX}
                         y1={rawY}
                         x2={x}
                         y2={y}
-                        stroke="rgba(242, 163, 65, 0.5)"
+                        stroke="rgba(242, 163, 65, 0.55)"
                         strokeDasharray="2 2"
                       />
                     </g>
@@ -530,7 +561,10 @@ export function SpaceMapExplorer({
                     cluster.capacity > 0
                       ? Math.round((cluster.occupancy / cluster.capacity) * 100)
                       : 0;
-                  const fill = occupancyColor(cluster.occupancy, cluster.capacity);
+                  const fill = occupancyColor(
+                    cluster.occupancy,
+                    cluster.capacity
+                  );
                   const labelText = `${cluster.city} · ${ratio}%`;
                   const pillWidth = Math.max(84, labelText.length * 6.2 + 12);
                   return (
@@ -553,7 +587,7 @@ export function SpaceMapExplorer({
                       <circle
                         r="22"
                         fill={fill}
-                        fillOpacity="0.22"
+                        fillOpacity="0.24"
                         className="animate-pulse"
                       />
                       <circle
@@ -572,7 +606,6 @@ export function SpaceMapExplorer({
                       >
                         {cluster.count}
                       </text>
-                      {/* City Pill Label */}
                       <g transform="translate(0, 24)">
                         <rect
                           x={-pillWidth / 2}
@@ -580,9 +613,9 @@ export function SpaceMapExplorer({
                           width={pillWidth}
                           height="18"
                           fill="#111111"
-                          fillOpacity="0.88"
-                          stroke="rgba(245,236,224,0.25)"
-                          strokeWidth="0.75"
+                          fillOpacity="0.92"
+                          stroke="rgba(245,236,224,0.3)"
+                          strokeWidth="0.85"
                         />
                         <text
                           textAnchor="middle"
@@ -603,22 +636,22 @@ export function SpaceMapExplorer({
               <g
                 transform={`translate(${SVG_W / 2 + pan.x}, ${SVG_H / 2 + pan.y}) scale(${zoom}) translate(${-SVG_W / 2}, ${-SVG_H / 2})`}
               >
-                {/* Decorative Topographic Rings */}
-                <circle
-                  cx={SVG_W / 2}
-                  cy={SVG_H / 2}
-                  r="175"
-                  fill="none"
-                  stroke="rgba(245, 236, 224, 0.08)"
-                  strokeDasharray="6 6"
-                />
-                <circle
-                  cx={SVG_W / 2}
-                  cy={SVG_H / 2}
-                  r="95"
-                  fill="none"
-                  stroke="rgba(242, 84, 45, 0.14)"
-                />
+                {/* Organic Topographic Elevation Contour Rings */}
+                <g fill="none">
+                  {CITY_TOPO_RINGS.map((d, idx) => (
+                    <path
+                      key={`city-topo-${idx}`}
+                      d={d}
+                      stroke={
+                        idx % 2 === 0
+                          ? "rgba(245, 236, 224, 0.13)"
+                          : "rgba(242, 84, 45, 0.22)"
+                      }
+                      strokeWidth={idx === 0 ? "1.1" : "1.25"}
+                      strokeDasharray={idx === 0 ? "6 4" : undefined}
+                    />
+                  ))}
+                </g>
 
                 {/* Crosshair Axis */}
                 <line
@@ -626,14 +659,14 @@ export function SpaceMapExplorer({
                   y1={SVG_H / 2}
                   x2={SVG_W - 60}
                   y2={SVG_H / 2}
-                  stroke="rgba(245, 236, 224, 0.08)"
+                  stroke="rgba(245, 236, 224, 0.1)"
                 />
                 <line
                   x1={SVG_W / 2}
                   y1={40}
                   x2={SVG_W / 2}
                   y2={SVG_H - 40}
-                  stroke="rgba(245, 236, 224, 0.08)"
+                  stroke="rgba(245, 236, 224, 0.1)"
                 />
 
                 {/* Tether lines if pin was collision-shifted */}
@@ -689,7 +722,7 @@ export function SpaceMapExplorer({
                       <circle
                         r={isActive ? 26 : 19}
                         fill={isActive ? "#F2542D" : fill}
-                        fillOpacity={isActive ? 0.35 : 0.22}
+                        fillOpacity={isActive ? 0.35 : 0.24}
                         className="animate-pulse"
                       />
                       <circle
@@ -709,7 +742,6 @@ export function SpaceMapExplorer({
                         {idx + 1}
                       </text>
 
-                      {/* Label Box */}
                       <g transform="translate(0, 24)">
                         <rect
                           x="-74"
@@ -717,8 +749,10 @@ export function SpaceMapExplorer({
                           width="148"
                           height="19"
                           fill={isActive ? "#F2542D" : "#111111"}
-                          fillOpacity="0.92"
-                          stroke={isActive ? "#FAF4EC" : "rgba(245,236,224,0.28)"}
+                          fillOpacity="0.94"
+                          stroke={
+                            isActive ? "#FAF4EC" : "rgba(245,236,224,0.32)"
+                          }
                           strokeWidth="0.9"
                         />
                         <text
@@ -742,24 +776,24 @@ export function SpaceMapExplorer({
             )}
           </svg>
 
-          {/* Legend Strip */}
-          <div className="px-4 py-2.5 bg-black/40 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-[var(--cg-cream)]/80">
-            <div className="flex items-center gap-4 flex-wrap">
+          {/* Editorial Legend Strip */}
+          <div className="px-4 py-2.5 bg-[#191412] border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--cg-cream)]/85">
+            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#457B8C]" /> Calm
-                (&lt;60%)
+                <span className="w-2.5 h-2.5 rounded-full bg-[#457B8C] border border-white/30" />{" "}
+                Calm (&lt;60%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F2A341]" />{" "}
+                <span className="w-2.5 h-2.5 rounded-full bg-[#F2A341] border border-white/30" />{" "}
                 Moderate (60–84%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#7A0404]" /> Busy
-                (85%+)
+                <span className="w-2.5 h-2.5 rounded-full bg-[#7A0404] border border-white/30" />{" "}
+                Busy (85%+)
               </span>
             </div>
             {selectedCity && (
-              <span>
+              <span className="text-[10px] sm:text-[11px] text-[var(--cg-cream)]/70">
                 Bounds: {formatLat(cityBounds.minLat)}–
                 {formatLat(cityBounds.maxLat)},{" "}
                 {formatLng(cityBounds.minLng)}–{formatLng(cityBounds.maxLng)}
@@ -770,28 +804,52 @@ export function SpaceMapExplorer({
 
         {/* City Detail Inspector Drawer */}
         {selectedCity && (
-          <aside className="lg:col-span-4 bg-[var(--cg-cream)] border-t lg:border-t-0 lg:border-l border-[var(--cg-ink)] p-5 flex flex-col justify-between gap-5">
+          <aside className="lg:col-span-4 bg-[var(--cg-cream)] border-t-2 lg:border-t-0 lg:border-l-2 border-[var(--cg-ink)] p-5 flex flex-col justify-between gap-5 min-w-0">
             {resolvedActiveSpace ? (
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-2 border-b border-[var(--cg-border)] pb-3">
-                  <div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
+              <div className="space-y-4 min-w-0">
+                {/* Crisp Visual Strip */}
+                {activeImageSrc && (
+                  <div className="relative h-28 w-full border-[1.5px] border-[var(--cg-ink)] overflow-hidden bg-[var(--cg-ink)]">
+                    <Image
+                      src={activeImageSrc}
+                      alt={resolvedActiveSpace.name}
+                      fill
+                      loading="eager"
+                      unoptimized={
+                        activeImageSrc.startsWith("data:") ||
+                        activeImageSrc.startsWith("blob:")
+                      }
+                      sizes="(max-width: 1024px) 100vw, 33vw"
+                      className="object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#111111]/80 via-transparent to-transparent"
+                    />
+                    <span className="absolute bottom-2 left-2.5 z-10 px-2 py-0.5 bg-[#111111]/85 text-[var(--cg-coral)] text-[10px] font-mono uppercase">
                       {resolvedActiveSpace.category} ·{" "}
                       {resolvedActiveSpace.accessType}
                     </span>
-                    <h4 className="font-display text-2xl text-[var(--cg-ink)] mt-0.5 leading-tight">
+                  </div>
+                )}
+
+                <div className="flex items-start justify-between gap-2 border-b border-[var(--cg-border)] pb-3">
+                  <div className="min-w-0">
+                    <h4 className="font-display text-2xl text-[var(--cg-ink)] leading-tight break-words">
                       {resolvedActiveSpace.name}
                     </h4>
                     <p className="text-xs text-[var(--cg-muted)] flex items-center gap-1 mt-1">
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      {resolvedActiveSpace.locality},{" "}
-                      {resolvedActiveSpace.city}
+                      <MapPin className="w-3 h-3 shrink-0 text-[var(--cg-crimson)]" />
+                      <span className="truncate">
+                        {resolvedActiveSpace.locality},{" "}
+                        {resolvedActiveSpace.city}
+                      </span>
                     </p>
                   </div>
                 </div>
 
                 {/* Live Occupancy Readout */}
-                <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-3 space-y-2">
+                <div className="bg-[var(--cg-surface)] border-[1.5px] border-[var(--cg-ink)] p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--cg-ink)]">
                       <Users className="w-3.5 h-3.5 text-[var(--cg-teal)]" />
@@ -837,7 +895,9 @@ export function SpaceMapExplorer({
                 </div>
 
                 <div className="flex items-center justify-between text-xs border-y border-[var(--cg-border)] py-2.5">
-                  <span className="text-[var(--cg-muted)]">Access &amp; Fee</span>
+                  <span className="text-[var(--cg-muted)]">
+                    Access &amp; Fee
+                  </span>
                   <span className="font-mono font-semibold text-[var(--cg-ink)]">
                     {resolvedActiveSpace.pricing?.isFreeEntry
                       ? "Free Entry"
@@ -861,15 +921,17 @@ export function SpaceMapExplorer({
                   <button
                     type="button"
                     onClick={() => onCheckIn(resolvedActiveSpace.id)}
-                    className="py-2.5 px-3 bg-[var(--cg-teal)] text-[var(--cg-cream)] text-xs font-mono font-semibold uppercase hover:brightness-95 transition-[filter] cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    className="py-2.5 px-3 bg-[var(--cg-teal)] text-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] text-xs font-mono font-semibold uppercase hover:brightness-95 transition-[filter] cursor-pointer inline-flex items-center justify-center gap-1.5"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Check In (+1)
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Check In
+                    (+1)
                   </button>
                   <Link
                     href={`/spaces/${resolvedActiveSpace.id}`}
-                    className="py-2.5 px-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-base tracking-wide text-center hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors inline-flex items-center justify-center gap-1"
+                    className="group py-2.5 px-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] font-display text-base tracking-wide text-center hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors inline-flex items-center justify-center gap-1"
                   >
-                    VIEW SPACE <ArrowRight className="w-3.5 h-3.5" />
+                    <span>VIEW SPACE</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
 
@@ -914,7 +976,7 @@ export function SpaceMapExplorer({
 
       {/* Quick Global City Strip when in Global Atlas view */}
       {!selectedCity && cityClusters.length > 0 && (
-        <div className="bg-[var(--cg-cream)] px-4 sm:px-6 py-3 border-t border-[var(--cg-border)] flex flex-wrap items-center gap-2">
+        <div className="bg-[var(--cg-cream)] px-4 sm:px-6 py-3 border-t-[1.5px] border-[var(--cg-ink)] flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-mono uppercase text-[var(--cg-muted)] mr-1">
             Jump to city:
           </span>
@@ -923,7 +985,7 @@ export function SpaceMapExplorer({
               key={c.city}
               type="button"
               onClick={() => handleSelectCity(c.city)}
-              className="px-2.5 py-1 text-xs font-medium bg-[var(--cg-surface)] border border-[var(--cg-border)] hover:border-[var(--cg-crimson)] hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-xs font-mono bg-[var(--cg-surface)] border border-[var(--cg-ink)]/30 hover:border-[var(--cg-crimson)] hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
             >
               {c.city} ({c.count})
             </button>

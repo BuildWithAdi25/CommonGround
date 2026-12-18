@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  ArrowRight,
   Bookmark,
   Calendar,
   CheckCircle2,
@@ -22,9 +23,11 @@ import {
 } from "lucide-react";
 import { ActivityCategory, Booking } from "@/lib/types";
 import { formatMoney } from "@/lib/plansData";
+import { getSpaceImage } from "@/lib/spaceVisuals";
 import { useSignals } from "@/components/SignalContext";
 import { SignalCard } from "@/components/SignalCard";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { TopographicPattern } from "@/components/TopographicPattern";
 
 function getLocalTodayStr(): string {
   const now = new Date();
@@ -110,7 +113,6 @@ export default function SpaceDetailPage() {
   );
   const [shareCopied, setShareCopied] = useState(false);
 
-  // Derived sync for async-loaded space / resources (fixes stale state A10)
   const resolvedResourceId = useMemo(() => {
     if (spaceResources.some((r) => r.id === selectedResourceId)) {
       return selectedResourceId;
@@ -155,6 +157,8 @@ export default function SpaceDetailPage() {
       </div>
     );
   }
+
+  const heroImageSrc = getSpaceImage(space);
 
   const selectedResource = spaceResources.find(
     (r) => r.id === resolvedResourceId
@@ -337,39 +341,42 @@ export default function SpaceDetailPage() {
     <div className="min-h-screen bg-[var(--cg-cream)]">
       {/* 1. DESTINATION HERO HEADER */}
       <section
-        className="relative text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12 overflow-hidden"
-        style={{ backgroundColor: space.accentColor }}
+        className="relative text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-12 sm:py-16 border-b-2 border-[var(--cg-ink)] overflow-hidden"
+        style={{ backgroundColor: space.accentColor || "#7A0404" }}
       >
-        {space.images?.[0] && (
-          <>
-            <Image
-              src={space.images[0]}
-              alt={space.name}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/25"
-            />
-          </>
-        )}
+        <Image
+          src={heroImageSrc}
+          alt={space.name}
+          fill
+          loading="eager"
+          unoptimized={
+            heroImageSrc.startsWith("data:") ||
+            heroImageSrc.startsWith("blob:")
+          }
+          sizes="100vw"
+          className="object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#111111]/92 via-[#111111]/55 to-[#7A0404]/45"
+        />
+        <TopographicPattern variant="obsidian" className="opacity-35" />
+
         <div className="relative z-10 max-w-7xl mx-auto space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/explore"
-              className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest bg-black/25 px-3 py-1.5 hover:bg-black/40 transition-colors"
+              className="group inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest bg-[#111111]/75 border border-white/25 px-3.5 py-2 hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Explore
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />{" "}
+              Back to Explore
             </Link>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => toggleSaveSpace(space.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-black/25 hover:bg-black/40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono uppercase bg-[#111111]/75 border border-white/25 hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer"
               >
                 <Bookmark
                   className={`w-3.5 h-3.5 ${isSaved ? "fill-current text-[var(--cg-amber)]" : ""}`}
@@ -379,7 +386,7 @@ export default function SpaceDetailPage() {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-black/25 hover:bg-black/40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono uppercase bg-[#111111]/75 border border-white/25 hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 {shareCopied ? "Link Copied" : "Share"}
@@ -389,27 +396,31 @@ export default function SpaceDetailPage() {
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono uppercase">
-              <span className="px-2.5 py-0.5 bg-black/30">{space.category}</span>
-              <span className="px-2.5 py-0.5 bg-white/20">{space.accessType}</span>
-              <span className="px-2.5 py-0.5 bg-white/20">
+              <span className="px-2.5 py-0.5 bg-[#111111]/80 border border-white/20 text-[var(--cg-coral)]">
+                {space.category}
+              </span>
+              <span className="px-2.5 py-0.5 bg-white/15 border border-white/20">
+                {space.accessType}
+              </span>
+              <span className="px-2.5 py-0.5 bg-white/15 border border-white/20">
                 {space.verificationStatus}
               </span>
               {isPaused && (
-                <span className="px-2.5 py-0.5 bg-[var(--cg-ink)] text-[var(--cg-amber)]">
+                <span className="px-2.5 py-0.5 bg-[var(--cg-ink)] text-[var(--cg-amber)] border border-[var(--cg-amber)]/50">
                   Paused by Operator
                 </span>
               )}
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.5rem,6.5vw,5rem)] leading-[0.88] text-[var(--cg-cream)]">
               {space.name}
             </h1>
-            <p className="flex flex-wrap items-center gap-3 text-sm opacity-90">
+            <p className="flex flex-wrap items-center gap-3 text-sm opacity-95">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 shrink-0" />
+                <MapPin className="w-4 h-4 shrink-0 text-[var(--cg-coral)]" />
                 {space.address}
               </span>
               {space.coordinates && (
-                <span className="text-xs font-mono bg-black/25 px-2 py-0.5">
+                <span className="text-xs font-mono bg-[#111111]/70 border border-white/20 px-2 py-0.5">
                   {space.coordinates.lat.toFixed(4)}°,{" "}
                   {space.coordinates.lng.toFixed(4)}°
                 </span>
@@ -418,7 +429,7 @@ export default function SpaceDetailPage() {
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${space.name} ${space.address}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-xs font-mono uppercase bg-black/25 px-2.5 py-1 hover:bg-black/40"
+                className="underline text-xs font-mono uppercase bg-[#111111]/70 border border-white/20 px-2.5 py-1 hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
               >
                 Get Directions ↗
               </a>
@@ -428,106 +439,111 @@ export default function SpaceDetailPage() {
       </section>
 
       {/* 2. MAIN CONTENT + LIVE CHECK-IN + PLAN & BOOK SIDEBAR */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-12 grid lg:grid-cols-12 gap-10 items-start">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 sm:py-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         {/* Left Column: Live Occupancy, Overview, Amenities, Parkability, CivicSignal */}
-        <div className="lg:col-span-7 space-y-8">
+        <div className="lg:col-span-7 space-y-8 min-w-0">
           {/* Live Occupancy & 1-Click Check-In / Check-Out */}
-          <section className="bg-[var(--cg-ink)] text-[var(--cg-cream)] border-2 border-[var(--cg-ink)] p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-2 text-xs font-mono uppercase text-emerald-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Live Space Capacity
-                </span>
-                <h2 className="font-display text-3xl mt-0.5">
-                  {occupancyCount} / {occupancyCap} ON SITE ({occupancyPct}%)
-                </h2>
-              </div>
+          <section className="relative bg-[var(--cg-ink)] text-[var(--cg-cream)] border-2 border-[var(--cg-ink)] p-5 sm:p-6 space-y-4 overflow-hidden">
+            <TopographicPattern variant="obsidian" className="opacity-45" />
+            <div className="relative z-10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-2 text-xs font-mono uppercase text-emerald-300">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    Live Space Capacity
+                  </span>
+                  <h2 className="font-display text-3xl mt-0.5">
+                    {occupancyCount} / {occupancyCap} ON SITE ({occupancyPct}%)
+                  </h2>
+                </div>
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="checkin-party"
-                  className="text-[11px] font-mono uppercase opacity-75"
-                >
-                  Party:
-                </label>
-                <select
-                  id="checkin-party"
-                  value={partySize}
-                  onChange={(e) => setPartySize(Number(e.target.value))}
-                  className="px-2 py-1 bg-white/10 border border-white/25 text-xs font-mono text-[var(--cg-cream)]"
-                >
-                  {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
-                    <option key={n} value={n} className="text-black">
-                      {n} {n === 1 ? "person" : "people"}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="h-2.5 w-full bg-white/15 overflow-hidden">
-              <div
-                className={`h-full transition-all duration-300 ${occupancyBarColor}`}
-                style={{ width: `${occupancyPct}%` }}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={checkInLoading || isPaused}
-                onClick={() => void handleLiveCheckIn("checkin")}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <LogIn className="w-4 h-4" /> CHECK IN (+{partySize})
-              </button>
-              <button
-                type="button"
-                disabled={checkInLoading || isPaused || occupancyCount === 0}
-                onClick={() => void handleLiveCheckIn("checkout")}
-                className="inline-flex items-center gap-2 px-4 py-2 border border-white/30 text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
-              >
-                <LogOut className="w-4 h-4" /> CHECK OUT (-{partySize})
-              </button>
-            </div>
-
-            {checkInFeedback && (
-              <p
-                role="status"
-                className={`text-xs font-mono px-3 py-2 border ${
-                  checkInFeedback.type === "ok"
-                    ? "border-emerald-400/50 bg-emerald-950/40 text-emerald-200"
-                    : "border-[var(--cg-coral)] bg-[var(--cg-crimson)]/40 text-[var(--cg-cream)]"
-                }`}
-              >
-                {checkInFeedback.text}
-              </p>
-            )}
-
-            {spaceCheckins.length > 0 && (
-              <div className="pt-3 border-t border-white/15 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--cg-cream)]/65">
-                  <Activity className="w-3 h-3" /> Recent Live Check-Ins
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {spaceCheckins.map((c) => (
-                    <span
-                      key={c.id}
-                      className="px-2 py-1 text-[11px] font-mono bg-white/10 text-[var(--cg-cream)]/90"
-                    >
-                      {c.action === "checkin" ? "+" : "-"}
-                      {c.partySize} → {c.occupancyAfter}/{occupancyCap}
-                    </span>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="checkin-party"
+                    className="text-[11px] font-mono uppercase opacity-75"
+                  >
+                    Party:
+                  </label>
+                  <select
+                    id="checkin-party"
+                    value={partySize}
+                    onChange={(e) => setPartySize(Number(e.target.value))}
+                    className="px-2 py-1 bg-white/10 border border-white/25 text-xs font-mono text-[var(--cg-cream)]"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                      <option key={n} value={n} className="text-black">
+                        {n} {n === 1 ? "person" : "people"}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
-            )}
+
+              <div className="h-2.5 w-full bg-white/15 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${occupancyBarColor}`}
+                  style={{ width: `${occupancyPct}%` }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={checkInLoading || isPaused}
+                  onClick={() => void handleLiveCheckIn("checkin")}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <LogIn className="w-4 h-4" /> CHECK IN (+{partySize})
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    checkInLoading || isPaused || occupancyCount === 0
+                  }
+                  onClick={() => void handleLiveCheckIn("checkout")}
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-white/30 text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <LogOut className="w-4 h-4" /> CHECK OUT (-{partySize})
+                </button>
+              </div>
+
+              {checkInFeedback && (
+                <p
+                  role="status"
+                  className={`text-xs font-mono px-3 py-2 border ${
+                    checkInFeedback.type === "ok"
+                      ? "border-emerald-400/50 bg-emerald-950/60 text-emerald-200"
+                      : "border-[var(--cg-coral)] bg-[var(--cg-crimson)]/50 text-[var(--cg-cream)]"
+                  }`}
+                >
+                  {checkInFeedback.text}
+                </p>
+              )}
+
+              {spaceCheckins.length > 0 && (
+                <div className="pt-3 border-t border-white/15 space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase text-[var(--cg-cream)]/65">
+                    <Activity className="w-3 h-3" /> Recent Live Check-Ins
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {spaceCheckins.map((c) => (
+                      <span
+                        key={c.id}
+                        className="px-2 py-1 text-[11px] font-mono bg-white/10 border border-white/10 text-[var(--cg-cream)]/90"
+                      >
+                        {c.action === "checkin" ? "+" : "-"}
+                        {c.partySize} → {c.occupancyAfter}/{occupancyCap}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </section>
 
           {/* Overview */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
-            <h2 className="font-display text-2xl text-[var(--cg-ink)]">
+          <section className="bg-[var(--cg-surface)] border-[1.5px] border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-2xl sm:text-3xl text-[var(--cg-ink)]">
               SPACE OVERVIEW
             </h2>
             <p className="text-sm sm:text-base text-[var(--cg-muted)] leading-relaxed">
@@ -556,16 +572,16 @@ export default function SpaceDetailPage() {
           </section>
 
           {/* Amenities & Activities */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-5">
+          <section className="bg-[var(--cg-surface)] border-[1.5px] border-[var(--cg-ink)] p-5 sm:p-6 space-y-5">
             <div>
-              <h2 className="font-display text-2xl text-[var(--cg-ink)] mb-3">
+              <h2 className="font-display text-2xl sm:text-3xl text-[var(--cg-ink)] mb-3">
                 FACILITIES &amp; AMENITIES
               </h2>
               <div className="flex flex-wrap gap-2">
                 {space.amenities.map((a) => (
                   <span
                     key={a}
-                    className="px-3 py-1 text-xs font-medium bg-[var(--cg-cream)] border border-[var(--cg-border)]"
+                    className="px-3 py-1 text-xs font-medium bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25"
                   >
                     {a}
                   </span>
@@ -581,7 +597,7 @@ export default function SpaceDetailPage() {
                 {space.activities.map((act) => (
                   <span
                     key={act}
-                    className="px-3 py-1 text-xs font-medium bg-[var(--cg-teal)]/12 text-[var(--cg-teal)]"
+                    className="px-3 py-1 text-xs font-mono bg-[var(--cg-teal)]/15 text-[var(--cg-teal)] border border-[var(--cg-teal)]/30"
                   >
                     {act}
                   </span>
@@ -604,22 +620,23 @@ export default function SpaceDetailPage() {
           </section>
 
           {/* Parkability Section */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
+          <section className="bg-[var(--cg-surface)] border-[1.5px] border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Trees className="w-5 h-5 text-[var(--cg-teal)]" />
+                <Trees className="w-5 h-5 text-[var(--cg-teal)] shrink-0" />
                 <h2 className="font-display text-2xl text-[var(--cg-ink)]">
                   PARKABILITY &amp; COMFORT ({parkabilitySignals.length})
                 </h2>
               </div>
               <Link
                 href={`/parkability?new=1&spaceId=${space.id}`}
-                className="px-3.5 py-1.5 bg-[var(--cg-teal)] text-[var(--cg-cream)] text-xs font-semibold"
+                className="group inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--cg-teal)] text-[var(--cg-cream)] border border-[var(--cg-ink)] text-xs font-mono uppercase font-semibold hover:brightness-95 transition-[filter]"
               >
-                + Add Observation
+                <span>+ Add Observation</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
-            <p className="text-xs text-[var(--cg-muted)] italic">
+            <p className="font-editorial italic text-sm text-[var(--cg-muted)]">
               Community observations, not an accessibility or safety
               certification. Conditions can change.
             </p>
@@ -637,22 +654,23 @@ export default function SpaceDetailPage() {
           </section>
 
           {/* CivicSignal Section */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
+          <section className="bg-[var(--cg-surface)] border-[1.5px] border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Megaphone className="w-5 h-5 text-[var(--cg-coral)]" />
+                <Megaphone className="w-5 h-5 text-[var(--cg-coral)] shrink-0" />
                 <h2 className="font-display text-2xl text-[var(--cg-ink)]">
                   CIVICSIGNAL REPORTS ({civicSignals.length})
                 </h2>
               </div>
               <Link
                 href={`/civicsignal?new=1&spaceId=${space.id}`}
-                className="px-3.5 py-1.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] text-xs font-semibold"
+                className="group inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] border border-[var(--cg-ink)] text-xs font-mono uppercase font-semibold hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors"
               >
-                + Report Issue
+                <span>+ Report Issue</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
-            <p className="text-xs text-[var(--cg-muted)] italic">
+            <p className="font-editorial italic text-sm text-[var(--cg-muted)]">
               Community-submitted reports are not official municipal complaints.
             </p>
             {civicSignals.length === 0 ? (
@@ -670,447 +688,470 @@ export default function SpaceDetailPage() {
         </div>
 
         {/* Right Column: Plan & Book Engine */}
-        <aside className="lg:col-span-5 bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 space-y-5 lg:sticky lg:top-6">
-          <div className="border-b border-[var(--cg-border)] pb-4">
-            <span className="text-xs font-mono uppercase text-[var(--cg-crimson)]">
-              {space.accessType} ·{" "}
-              {isPaidSpace
-                ? formatMoney(
-                    space.pricing.baseSlotPrice || space.pricing.dayPassPrice,
-                    space.pricing.currency
-                  )
-                : "Free Entry"}
-            </span>
-            <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1">
-              {space.accessType === "Open Access"
-                ? "PLAN YOUR VISIT"
-                : space.accessType === "Reservable"
-                  ? "BOOK A SLOT OR PASS"
-                  : "REQUEST BOOKING"}
-            </h2>
+        <aside className="lg:col-span-5 bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] shadow-[6px_6px_0px_rgba(17,17,17,0.12)] lg:sticky lg:top-6 min-w-0 overflow-hidden">
+          <div className="relative bg-[var(--cg-crimson)] text-[var(--cg-cream)] p-5 border-b-2 border-[var(--cg-ink)] overflow-hidden">
+            <TopographicPattern variant="crimson" />
+            <div className="relative z-10">
+              <span className="text-xs font-mono uppercase text-[var(--cg-coral)]">
+                {space.accessType} ·{" "}
+                {isPaidSpace
+                  ? formatMoney(
+                      space.pricing.baseSlotPrice || space.pricing.dayPassPrice,
+                      space.pricing.currency
+                    )
+                  : "Free Entry"}
+              </span>
+              <h2 className="font-display text-3xl text-[var(--cg-cream)] mt-1 leading-[0.9]">
+                {space.accessType === "Open Access"
+                  ? "PLAN YOUR VISIT"
+                  : space.accessType === "Reservable"
+                    ? "BOOK A SLOT OR PASS"
+                    : "REQUEST BOOKING"}
+              </h2>
+            </div>
           </div>
 
-          {space.isPartnerBooked ? (
-            <div className="space-y-4">
-              {space.bestTimeToVisit && (
-                <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-3.5 space-y-1">
-                  <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
-                    Best Time to Visit · Live Crowd
-                  </span>
-                  <p className="text-sm font-semibold text-[var(--cg-ink)]">
-                    {space.bestTimeToVisit}
-                  </p>
-                  <p className="text-xs text-[var(--cg-teal)] font-mono">
-                    {space.currentOccupancy}/{space.capacity} visitors currently
-                  </p>
-                </div>
-              )}
+          <div className="p-5 sm:p-6 space-y-5">
+            {space.isPartnerBooked ? (
+              <div className="space-y-4">
+                {space.bestTimeToVisit && (
+                  <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)]/25 p-3.5 space-y-1">
+                    <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                      Best Time to Visit · Live Crowd
+                    </span>
+                    <p className="text-sm font-semibold text-[var(--cg-ink)]">
+                      {space.bestTimeToVisit}
+                    </p>
+                    <p className="text-xs text-[var(--cg-teal)] font-mono">
+                      {space.currentOccupancy}/{space.capacity} visitors
+                      currently
+                    </p>
+                  </div>
+                )}
 
-              {space.vibeTags && space.vibeTags.length > 0 && (
+                {space.vibeTags && space.vibeTags.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                      Vibe &amp; Setting
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {space.vibeTags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-1 text-xs font-medium bg-[var(--cg-amber)]/20 border border-[var(--cg-amber)]/40 text-[var(--cg-ink)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
-                    Vibe & Setting
+                    Comfort Highlights
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {space.vibeTags.map((tag) => (
+                    {space.amenities.slice(0, 4).map((a) => (
                       <span
-                        key={tag}
-                        className="px-2.5 py-1 text-xs font-medium bg-[var(--cg-amber)]/20 text-[var(--cg-ink)]"
+                        key={a}
+                        className="px-2 py-0.5 text-[11px] bg-[var(--cg-cream)] border border-[var(--cg-border)]"
                       >
-                        {tag}
+                        {a}
                       </span>
                     ))}
                   </div>
                 </div>
-              )}
 
-              <div className="space-y-1.5">
-                <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
-                  Comfort Highlights
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {space.amenities.slice(0, 4).map((a) => (
-                    <span
-                      key={a}
-                      className="px-2 py-0.5 text-[11px] bg-[var(--cg-cream)] border border-[var(--cg-border)]"
+                {space.partnerLinks && space.partnerLinks.length > 0 && (
+                  <div className="pt-2 space-y-2">
+                    {space.partnerLinks.map((pl) => (
+                      <a
+                        key={pl.label}
+                        href={pl.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center justify-between w-full px-4 py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] border border-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
+                      >
+                        <span>{pl.label}</span>
+                        <span className="group-hover:translate-x-1 transition-transform">
+                          ↗
+                        </span>
+                      </a>
+                    ))}
+                    <p className="text-[11px] text-[var(--cg-muted)] leading-snug">
+                      You’ll complete your table reservation on the partner
+                      platform.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : confirmedBooking ? (
+              <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
+                <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                  <span>
+                    {confirmedBooking.status === "Pending"
+                      ? "Request Submitted (Pending Operator Approval)"
+                      : confirmedBooking.paymentStatus === "paid"
+                        ? "Booking Confirmed & Paid"
+                        : space.accessType === "Open Access"
+                          ? "Visit Plan Saved (Open Access)"
+                          : "Booking Confirmed"}
+                  </span>
+                </div>
+                <p className="text-xs font-mono text-[var(--cg-ink)]">
+                  Reference: <strong>{confirmedBooking.reference}</strong>
+                </p>
+                <p className="text-xs text-[var(--cg-muted)] font-mono">
+                  {confirmedBooking.visitDate} · {confirmedBooking.startTime}–
+                  {confirmedBooking.endTime} · {confirmedBooking.visitorCount}{" "}
+                  visitors ({confirmedBooking.activity})
+                </p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Link
+                    href="/visits"
+                    className="group inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-sm tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
+                  >
+                    <span>VIEW IN MY VISITS</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmedBooking(null)}
+                    className="px-4 py-2 border border-[var(--cg-ink)]/30 bg-[var(--cg-surface)] text-xs font-mono uppercase cursor-pointer hover:border-[var(--cg-ink)]"
+                  >
+                    Plan Another
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {spaceResources.length > 0 && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      Reservable Facility
+                    </label>
+                    <select
+                      value={resolvedResourceId}
+                      onChange={(e) => setSelectedResourceId(e.target.value)}
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)]/35 text-sm"
                     >
-                      {a}
+                      {spaceResources.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} (Cap: {r.capacity})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {activeResourceSlots.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      Time Slots for {visitDate}
                     </span>
-                  ))}
-                </div>
-              </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {activeResourceSlots.map((sl) => {
+                        const hasConflict = bookings.some(
+                          (b) =>
+                            b.resourceId === sl.resourceId &&
+                            b.visitDate === visitDate &&
+                            b.status !== "Cancelled" &&
+                            b.status !== "Rejected" &&
+                            !(
+                              sl.endTime <= b.startTime ||
+                              sl.startTime >= b.endTime
+                            )
+                        );
+                        const disabled =
+                          sl.status !== "Available" || hasConflict;
+                        const slotLabel = hasConflict ? "Booked" : sl.status;
+                        const selected =
+                          startTime === sl.startTime && endTime === sl.endTime;
+                        return (
+                          <button
+                            key={sl.id}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => {
+                              setStartTime(sl.startTime);
+                              setEndTime(sl.endTime);
+                            }}
+                            className={`px-2.5 py-2 text-xs font-mono border text-left transition-colors ${
+                              disabled
+                                ? "bg-black/5 text-[var(--cg-muted)] border-[var(--cg-border)] opacity-50 cursor-not-allowed line-through"
+                                : selected
+                                  ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[var(--cg-crimson)] cursor-pointer"
+                                  : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/30 hover:border-[var(--cg-crimson)] cursor-pointer"
+                            }`}
+                          >
+                            {sl.startTime}–{sl.endTime} ({slotLabel})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-              {space.partnerLinks && space.partnerLinks.length > 0 && (
-                <div className="pt-2 space-y-2">
-                  {space.partnerLinks.map((pl) => (
-                    <a
-                      key={pl.label}
-                      href={pl.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between w-full px-4 py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
-                    >
-                      <span>{pl.label}</span>
-                      <span>↗</span>
-                    </a>
-                  ))}
-                  <p className="text-[11px] text-[var(--cg-muted)] leading-snug">
-                    You’ll complete your table reservation on the partner platform.
-                  </p>
+                {/* Pass Type selector for Paid Spaces */}
+                {isPaidSpace && (hasPaidSlot || hasPaidDayPass) && (
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      Pass / Reservation Option
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {hasPaidSlot && (
+                        <button
+                          type="button"
+                          onClick={() => setPassType("slot")}
+                          className={`p-2.5 text-left border-[1.5px] text-xs cursor-pointer transition-colors ${
+                            effectivePassType === "slot"
+                              ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
+                              : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/25"
+                          }`}
+                        >
+                          <span className="block font-mono uppercase text-[10px] opacity-75">
+                            Facility Slot
+                          </span>
+                          <span className="font-bold">
+                            {formatMoney(
+                              space.pricing.baseSlotPrice,
+                              space.pricing.currency
+                            )}
+                          </span>
+                        </button>
+                      )}
+                      {hasPaidDayPass && (
+                        <button
+                          type="button"
+                          onClick={() => setPassType("day_pass")}
+                          className={`p-2.5 text-left border-[1.5px] text-xs cursor-pointer transition-colors ${
+                            effectivePassType === "day_pass"
+                              ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
+                              : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-ink)]/25"
+                          }`}
+                        >
+                          <span className="block font-mono uppercase text-[10px] opacity-75">
+                            Visitor Day Pass
+                          </span>
+                          <span className="font-bold">
+                            {formatMoney(
+                              space.pricing.dayPassPrice,
+                              space.pricing.currency
+                            )}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                    {activeVisitorPlan && (
+                      <p className="text-[11px] font-mono text-[var(--cg-teal)]">
+                        {activeVisitorPlan.name} active:{" "}
+                        {effectivePassType === "day_pass" &&
+                        (activeVisitorSub?.remainingDayPasses ?? 0) > 0
+                          ? `${activeVisitorSub?.remainingDayPasses} complimentary day passes remaining`
+                          : `${activeVisitorPlan.discountPct}% member discount applies at checkout`}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      <Calendar className="w-3.5 h-3.5" /> Date
+                    </label>
+                    <input
+                      type="date"
+                      min={todayStr}
+                      value={visitDate}
+                      onChange={(e) => setVisitDate(e.target.value)}
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      <Users className="w-3.5 h-3.5" /> Visitors (max{" "}
+                      {maxCapacity})
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={maxCapacity}
+                      value={visitorCount}
+                      onChange={(e) =>
+                        setVisitorCount(
+                          Math.min(
+                            maxCapacity,
+                            Math.max(1, Number(e.target.value) || 1)
+                          )
+                        )
+                      }
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm font-mono"
+                    />
+                  </div>
                 </div>
-              )}
-            </div>
-          ) : confirmedBooking ? (
-            <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
-              <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
-                <CheckCircle2 className="w-5 h-5" />
-                <span>
-                  {confirmedBooking.status === "Pending"
-                    ? "Request Submitted (Pending Operator Approval)"
-                    : confirmedBooking.paymentStatus === "paid"
-                      ? "Booking Confirmed & Paid"
-                      : space.accessType === "Open Access"
-                        ? "Visit Plan Saved (Open Access)"
-                        : "Booking Confirmed"}
-                </span>
-              </div>
-              <p className="text-xs font-mono text-[var(--cg-ink)]">
-                Reference: <strong>{confirmedBooking.reference}</strong>
-              </p>
-              <p className="text-xs text-[var(--cg-muted)]">
-                {confirmedBooking.visitDate} · {confirmedBooking.startTime}–
-                {confirmedBooking.endTime} · {confirmedBooking.visitorCount}{" "}
-                visitors ({confirmedBooking.activity})
-              </p>
-              <div className="flex flex-wrap gap-2 pt-2">
-                <Link
-                  href="/visits"
-                  className="px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-sm tracking-wide"
-                >
-                  VIEW IN MY VISITS
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setConfirmedBooking(null)}
-                  className="px-4 py-2 border border-[var(--cg-border)] text-xs font-medium cursor-pointer"
-                >
-                  Plan Another
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {spaceResources.length > 0 && (
-                <div className="space-y-1.5">
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      <Clock className="w-3.5 h-3.5" /> Start
+                    </label>
+                    <input
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      <Clock className="w-3.5 h-3.5" /> End
+                    </label>
+                    <input
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
                   <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    Reservable Facility
+                    Purpose / Activity
                   </label>
                   <select
-                    value={resolvedResourceId}
-                    onChange={(e) => setSelectedResourceId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
+                    value={resolvedActivity}
+                    onChange={(e) =>
+                      setActivity(e.target.value as ActivityCategory)
+                    }
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm"
                   >
-                    {spaceResources.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} (Cap: {r.capacity})
+                    {space.activities.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
 
-              {activeResourceSlots.length > 0 && (
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    Time Slots for {visitDate}
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {activeResourceSlots.map((sl) => {
-                      const hasConflict = bookings.some(
-                        (b) =>
-                          b.resourceId === sl.resourceId &&
-                          b.visitDate === visitDate &&
-                          b.status !== "Cancelled" &&
-                          b.status !== "Rejected" &&
-                          !(sl.endTime <= b.startTime || sl.startTime >= b.endTime)
-                      );
-                      const disabled = sl.status !== "Available" || hasConflict;
-                      const slotLabel = hasConflict ? "Booked" : sl.status;
-                      const selected =
-                        startTime === sl.startTime && endTime === sl.endTime;
-                      return (
-                        <button
-                          key={sl.id}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => {
-                            setStartTime(sl.startTime);
-                            setEndTime(sl.endTime);
-                          }}
-                          className={`px-2.5 py-2 text-xs border text-left transition-colors ${
-                            disabled
-                              ? "bg-black/5 text-[var(--cg-muted)] border-[var(--cg-border)] opacity-50 cursor-not-allowed line-through"
-                              : selected
-                                ? "bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[var(--cg-crimson)] cursor-pointer"
-                                : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)] hover:border-[var(--cg-crimson)] cursor-pointer"
-                          }`}
-                        >
-                          {sl.startTime}–{sl.endTime} ({slotLabel})
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Pass Type selector for Paid Spaces */}
-              {isPaidSpace && (hasPaidSlot || hasPaidDayPass) && (
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    Pass / Reservation Option
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {hasPaidSlot && (
-                      <button
-                        type="button"
-                        onClick={() => setPassType("slot")}
-                        className={`p-2.5 text-left border text-xs cursor-pointer transition-colors ${
-                          effectivePassType === "slot"
-                            ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
-                            : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
-                        }`}
-                      >
-                        <span className="block font-mono uppercase text-[10px] opacity-75">
-                          Facility Slot
-                        </span>
-                        <span className="font-bold">
-                          {formatMoney(
-                            space.pricing.baseSlotPrice,
-                            space.pricing.currency
-                          )}
-                        </span>
-                      </button>
-                    )}
-                    {hasPaidDayPass && (
-                      <button
-                        type="button"
-                        onClick={() => setPassType("day_pass")}
-                        className={`p-2.5 text-left border text-xs cursor-pointer transition-colors ${
-                          effectivePassType === "day_pass"
-                            ? "bg-[var(--cg-ink)] text-[var(--cg-cream)] border-[var(--cg-ink)]"
-                            : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
-                        }`}
-                      >
-                        <span className="block font-mono uppercase text-[10px] opacity-75">
-                          Visitor Day Pass
-                        </span>
-                        <span className="font-bold">
-                          {formatMoney(
-                            space.pricing.dayPassPrice,
-                            space.pricing.currency
-                          )}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                  {activeVisitorPlan && (
-                    <p className="text-[11px] font-mono text-[var(--cg-teal)]">
-                      {activeVisitorPlan.name} active:{" "}
-                      {effectivePassType === "day_pass" &&
-                      (activeVisitorSub?.remainingDayPasses ?? 0) > 0
-                        ? `${activeVisitorSub?.remainingDayPasses} complimentary day passes remaining`
-                        : `${activeVisitorPlan.discountPct}% member discount applies at checkout`}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    <Calendar className="w-3.5 h-3.5" /> Date
-                  </label>
-                  <input
-                    type="date"
-                    min={todayStr}
-                    value={visitDate}
-                    onChange={(e) => setVisitDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    <Users className="w-3.5 h-3.5" /> Visitors (max {maxCapacity})
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={maxCapacity}
-                    value={visitorCount}
-                    onChange={(e) =>
-                      setVisitorCount(
-                        Math.min(
-                          maxCapacity,
-                          Math.max(1, Number(e.target.value) || 1)
-                        )
-                      )
-                    }
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    <Clock className="w-3.5 h-3.5" /> Start
-                  </label>
-                  <input
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="flex items-center gap-1 text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    <Clock className="w-3.5 h-3.5" /> End
-                  </label>
-                  <input
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                  Purpose / Activity
-                </label>
-                <select
-                  value={resolvedActivity}
-                  onChange={(e) =>
-                    setActivity(e.target.value as ActivityCategory)
-                  }
-                  className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                >
-                  {space.activities.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                  Visitor Name
-                </label>
-                <input
-                  type="text"
-                  value={visitorName}
-                  onChange={(e) => setVisitorName(e.target.value)}
-                  placeholder={user?.name || "Your name (optional for open visit)"}
-                  className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
-                />
-              </div>
-
-              {space.accessType === "Request Based" && (
                 <div className="space-y-1">
                   <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                    Contact (Email or Phone) *
+                    Visitor Name
                   </label>
                   <input
                     type="text"
-                    value={visitorContact}
-                    onChange={(e) => setVisitorContact(e.target.value)}
-                    placeholder={user?.email || "Required for operator follow-up"}
-                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] text-sm"
+                    value={visitorName}
+                    onChange={(e) => setVisitorName(e.target.value)}
+                    placeholder={
+                      user?.name || "Your name (optional for open visit)"
+                    }
+                    className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm"
                   />
                 </div>
-              )}
 
-              {bookingError && (
-                <p
-                  role="alert"
-                  className="text-xs text-[var(--cg-crimson)] font-medium bg-[var(--cg-crimson)]/10 p-2.5 border border-[var(--cg-crimson)]"
-                >
-                  {bookingError}
-                </p>
-              )}
+                {space.accessType === "Request Based" && (
+                  <div className="space-y-1">
+                    <label className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                      Contact (Email or Phone) *
+                    </label>
+                    <input
+                      type="text"
+                      value={visitorContact}
+                      onChange={(e) => setVisitorContact(e.target.value)}
+                      placeholder={
+                        user?.email || "Required for operator follow-up"
+                      }
+                      className="w-full px-3 py-2 bg-[var(--cg-cream)] border border-[var(--cg-ink)]/30 text-sm"
+                    />
+                  </div>
+                )}
 
-              {!showConfirm ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    disabled={isPaused}
-                    onClick={handleReviewClick}
-                    className="w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                {bookingError && (
+                  <p
+                    role="alert"
+                    className="text-xs text-[var(--cg-crimson)] font-medium bg-[var(--cg-crimson)]/10 p-2.5 border border-[var(--cg-crimson)]"
                   >
-                    {isPaidSpace && space.accessType === "Reservable" ? (
-                      <>
-                        <CreditCard className="w-5 h-5" />
-                        PROCEED TO CHECKOUT
-                      </>
-                    ) : (
-                      <>
-                        REVIEW{" "}
-                        {space.accessType === "Open Access"
-                          ? "VISIT"
-                          : "BOOKING"}
-                      </>
-                    )}
-                  </button>
-                  {isPaidSpace && space.accessType === "Request Based" && (
+                    {bookingError}
+                  </p>
+                )}
+
+                {!showConfirm ? (
+                  <div className="space-y-2">
                     <button
                       type="button"
                       disabled={isPaused}
-                      onClick={() => {
-                        if (validateBookingDraft()) setCheckoutOpen(true);
-                      }}
-                      className="w-full py-2.5 border border-[var(--cg-ink)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
+                      onClick={handleReviewClick}
+                      className="group w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] border-[1.5px] border-[var(--cg-ink)] font-display text-xl tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
-                      PRE-PAY &amp; SUBMIT REQUEST
+                      {isPaidSpace && space.accessType === "Reservable" ? (
+                        <>
+                          <CreditCard className="w-5 h-5" />
+                          <span>PROCEED TO CHECKOUT</span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            REVIEW{" "}
+                            {space.accessType === "Open Access"
+                              ? "VISIT"
+                              : "BOOKING"}
+                          </span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                        </>
+                      )}
                     </button>
-                  )}
-                </div>
-              ) : (
-                <div className="bg-[var(--cg-cream)] border border-[var(--cg-ink)] p-4 space-y-3">
-                  <p className="text-xs font-mono uppercase text-[var(--cg-crimson)]">
-                    Confirm{" "}
-                    {space.accessType === "Open Access"
-                      ? "Visit Plan"
-                      : space.accessType === "Request Based"
-                        ? "Booking Request"
-                        : "Reservation"}
-                  </p>
-                  <p className="text-xs text-[var(--cg-ink)]">
-                    {visitDate} · {startTime}–{endTime} · {visitorCount}{" "}
-                    visitors · {resolvedActivity}
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={submittingBooking}
-                      onClick={() => void handleConfirmBooking()}
-                      className="flex-1 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide cursor-pointer disabled:opacity-50"
-                    >
-                      {submittingBooking ? "SAVING..." : "CONFIRM"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirm(false)}
-                      className="px-4 py-2 border border-[var(--cg-border)] text-xs font-medium cursor-pointer"
-                    >
-                      Edit
-                    </button>
+                    {isPaidSpace && space.accessType === "Request Based" && (
+                      <button
+                        type="button"
+                        disabled={isPaused}
+                        onClick={() => {
+                          if (validateBookingDraft()) setCheckoutOpen(true);
+                        }}
+                        className="w-full py-2.5 border-[1.5px] border-[var(--cg-ink)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer"
+                      >
+                        PRE-PAY &amp; SUBMIT REQUEST
+                      </button>
+                    )}
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                ) : (
+                  <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-ink)] p-4 space-y-3">
+                    <p className="text-xs font-mono uppercase text-[var(--cg-crimson)]">
+                      Confirm{" "}
+                      {space.accessType === "Open Access"
+                        ? "Visit Plan"
+                        : space.accessType === "Request Based"
+                          ? "Booking Request"
+                          : "Reservation"}
+                    </p>
+                    <p className="text-xs font-mono text-[var(--cg-ink)]">
+                      {visitDate} · {startTime}–{endTime} · {visitorCount}{" "}
+                      visitors · {resolvedActivity}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={submittingBooking}
+                        onClick={() => void handleConfirmBooking()}
+                        className="flex-1 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] border border-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {submittingBooking ? "SAVING..." : "CONFIRM"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirm(false)}
+                        className="px-4 py-2 border border-[var(--cg-ink)]/35 bg-[var(--cg-surface)] text-xs font-mono uppercase cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </aside>
       </div>
 

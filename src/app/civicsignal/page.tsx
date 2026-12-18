@@ -2,12 +2,14 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   Megaphone,
   Plus,
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Upload,
   X,
   Check,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 import { useSignals } from "@/components/SignalContext";
 import { SignalCard } from "@/components/SignalCard";
+import { TopographicPattern } from "@/components/TopographicPattern";
 import {
   CIVIC_CATEGORIES,
   CommunitySignal,
@@ -209,18 +212,19 @@ function CivicSignalInner() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      {/* Monumental Hero Header */}
-      <section className="bg-[var(--cg-coral)] text-[var(--cg-ink)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/15">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest opacity-85">
-              <Megaphone className="w-4 h-4" aria-hidden="true" />
+      {/* Topographic Vermilion Editorial Hero */}
+      <section className="relative overflow-hidden bg-[var(--cg-coral)] text-[var(--cg-ink)] px-5 sm:px-10 lg:px-14 py-12 border-b-2 border-[var(--cg-ink)]">
+        <TopographicPattern variant="vermilion" />
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--cg-ink)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-widest">
+              <Megaphone className="w-3.5 h-3.5 text-[var(--cg-coral)]" aria-hidden="true" />
               CivicSignal · Structured Community Action
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.75rem,7.2vw,5.5rem)] leading-[0.86]">
               CIVICSIGNAL
             </h1>
-            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-ink)]/90 max-w-2xl">
+            <p className="font-editorial italic text-lg sm:text-xl text-[var(--cg-ink)]/95 max-w-2xl">
               See something? Turn informal park observations into structured,
               bilingual community reports for local follow-through.
             </p>
@@ -233,16 +237,17 @@ function CivicSignalInner() {
                 setFormError("");
                 setMode("form");
               }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson)] transition-colors cursor-pointer shrink-0"
+              className="group inline-flex items-center justify-center gap-2 px-5 py-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] border-2 border-[var(--cg-ink)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson)] transition-colors cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              REPORT AN ISSUE
+              <span>REPORT AN ISSUE</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
           ) : (
             <button
               type="button"
               onClick={resetForm}
-              className="inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--cg-ink)]/40 bg-[var(--cg-cream)]/60 text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-cream)] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-[var(--cg-ink)] bg-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider text-[var(--cg-ink)] hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Reports
@@ -251,7 +256,7 @@ function CivicSignalInner() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-6">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 space-y-6">
         {/* Disclaimer */}
         <div className="flex items-start gap-2.5 bg-[var(--cg-surface)] border border-[var(--cg-border)] px-4 py-3 text-xs sm:text-sm text-[var(--cg-muted)]">
           <AlertCircle
@@ -266,7 +271,7 @@ function CivicSignalInner() {
 
         {mode === "browse" && (
           <>
-            <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
               <div className="text-xs font-mono uppercase tracking-wider text-[var(--cg-muted)]">
                 Community Issue Reports ({civicSignals.length})
               </div>
@@ -303,7 +308,7 @@ function CivicSignalInner() {
             </div>
 
             {civicSignals.length === 0 ? (
-              <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-10 text-center space-y-3">
+              <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-10 text-center space-y-3">
                 <p className="font-display text-2xl text-[var(--cg-ink)]">
                   NO CIVIC REPORTS FOR THIS SELECTION
                 </p>
@@ -325,7 +330,7 @@ function CivicSignalInner() {
         {mode === "form" && (
           <form
             onSubmit={handleGenerateDraft}
-            className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-5 max-w-3xl"
+            className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-8 space-y-5 max-w-3xl"
           >
             <div className="border-b border-[var(--cg-border)] pb-3">
               <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
@@ -470,11 +475,17 @@ function CivicSignalInner() {
               </span>
               {imageData ? (
                 <div className="relative inline-block">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={imageData}
                     alt="Issue preview"
-                    className="h-32 border border-[var(--cg-border)] object-cover"
+                    width={240}
+                    height={128}
+                    loading="eager"
+                    unoptimized={
+                      imageData.startsWith("data:") ||
+                      imageData.startsWith("blob:")
+                    }
+                    className="h-32 w-auto border-2 border-[var(--cg-ink)] object-cover"
                   />
                   <button
                     type="button"
@@ -486,7 +497,7 @@ function CivicSignalInner() {
                   </button>
                 </div>
               ) : (
-                <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[var(--cg-border)] bg-[var(--cg-cream)] text-sm text-[var(--cg-ink)] hover:border-[var(--cg-crimson)] cursor-pointer transition-colors">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[var(--cg-ink)]/40 bg-[var(--cg-cream)] text-sm text-[var(--cg-ink)] hover:border-[var(--cg-crimson)] cursor-pointer transition-colors">
                   <Upload
                     className="w-4 h-4 text-[var(--cg-coral)]"
                     aria-hidden="true"
@@ -502,7 +513,7 @@ function CivicSignalInner() {
               )}
             </div>
 
-            <div className="flex justify-end gap-3 pt-2 border-t border-[var(--cg-border)]">
+            <div className="flex flex-wrap justify-end gap-3 pt-2 border-t border-[var(--cg-border)]">
               <button
                 type="button"
                 onClick={resetForm}
@@ -512,16 +523,17 @@ function CivicSignalInner() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer"
               >
-                REVIEW SUGGESTED REPORT
+                <span>REVIEW SUGGESTED REPORT</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
           </form>
         )}
 
         {mode === "review" && (
-          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-5 max-w-3xl">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-8 space-y-5 max-w-3xl">
             <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--cg-border)] pb-3">
               <div>
                 <span className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
@@ -616,7 +628,7 @@ function CivicSignalInner() {
               />
             </div>
 
-            <div className="flex justify-between gap-3 pt-2 border-t border-[var(--cg-border)]">
+            <div className="flex flex-wrap justify-between gap-3 pt-2 border-t border-[var(--cg-border)]">
               <button
                 type="button"
                 disabled={isPublishing}
@@ -629,10 +641,13 @@ function CivicSignalInner() {
                 type="button"
                 disabled={isPublishing}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer disabled:opacity-60"
+                className="group inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isPublishing && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isPublishing ? "PUBLISHING..." : "PUBLISH REPORT"}
+                <span>{isPublishing ? "PUBLISHING..." : "PUBLISH REPORT"}</span>
+                {!isPublishing && (
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                )}
               </button>
             </div>
           </div>
@@ -729,9 +744,12 @@ function CivicSignalInner() {
                     ? `/spaces/${selectedSpaceId}`
                     : "/community"
                 }
-                className="px-5 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-coral-hover)]"
+                className="group inline-flex items-center gap-1.5 px-5 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-coral-hover)]"
               >
-                {selectedSpaceId ? "VIEW ON SPACE PAGE" : "OPEN COMMUNITY FEED"}
+                <span>
+                  {selectedSpaceId ? "VIEW ON SPACE PAGE" : "OPEN COMMUNITY FEED"}
+                </span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
           </div>

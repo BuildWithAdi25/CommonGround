@@ -1,40 +1,6 @@
 import type { Metadata } from "next";
-import {
-  Barlow_Condensed,
-  Instrument_Serif,
-  DM_Sans,
-  IBM_Plex_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
-
-const barlowCondensed = Barlow_Condensed({
-  weight: ["700", "800", "900"],
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
 import { SignalProvider } from "@/components/SignalContext";
 import { Navbar } from "@/components/Navbar";
 import { MobileNav } from "@/components/MobileNav";
@@ -42,7 +8,80 @@ import { PageTransitionWrapper } from "@/components/PageTransitionWrapper";
 import { PageTransitionCurtain } from "@/components/PageTransitionCurtain";
 import { CookieBanner } from "@/components/CookieBanner";
 import { InteractiveCursor } from "@/components/InteractiveCursor";
-import Link from "next/link";
+import { Footer } from "@/components/Footer";
+
+const barlowCondensed = localFont({
+  src: [
+    {
+      path: "./fonts/barlow-condensed-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "./fonts/barlow-condensed-800.woff2",
+      weight: "800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/barlow-condensed-900.woff2",
+      weight: "900",
+      style: "normal",
+    },
+  ],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const instrumentSerif = localFont({
+  src: [
+    {
+      path: "./fonts/instrument-serif-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/instrument-serif-400-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const dmSans = localFont({
+  src: [
+    {
+      path: "./fonts/dm-sans-latin.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const ibmPlexMono = localFont({
+  src: [
+    {
+      path: "./fonts/ibm-plex-mono-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/ibm-plex-mono-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "./fonts/ibm-plex-mono-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+  ],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -80,71 +119,7 @@ export default function RootLayout({
           <main className="flex-1 md:pl-14 pb-20 md:pb-0">
             <PageTransitionWrapper>{children}</PageTransitionWrapper>
           </main>
-          <footer className="md:pl-14 bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-14 border-t border-white/10">
-            <div className="max-w-7xl mx-auto grid md:grid-cols-12 gap-10 items-start">
-              <div className="md:col-span-6">
-                <div className="font-display text-5xl sm:text-7xl leading-[0.84] text-[var(--cg-cream)]">
-                  COMMON
-                  <br />
-                  GROUND
-                </div>
-              </div>
-              <div className="md:col-span-6 grid sm:grid-cols-2 gap-8 text-sm">
-                <div className="space-y-2">
-                  <p className="text-xs text-[var(--cg-cream)]/60">Contact & Legal</p>
-                  <p className="font-display text-lg tracking-wide">
-                    HELLO@COMMONGROUND.ORG
-                  </p>
-                  <p className="text-xs text-[var(--cg-cream)]/70">
-                    Global Open-Space Network · Civic &amp; Operator SaaS
-                  </p>
-                  <div className="flex flex-wrap gap-4 pt-2 text-xs">
-                    <Link href="/privacy" className="underline hover:text-[var(--cg-coral)]">
-                      Privacy Policy
-                    </Link>
-                    <Link href="/terms" className="underline hover:text-[var(--cg-coral)]">
-                      Terms &amp; Conditions
-                    </Link>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs text-[var(--cg-cream)]/60">Explore</p>
-                  <ul className="space-y-1 font-display text-lg tracking-wide">
-                    <li>
-                      <Link href="/explore" className="hover:text-[var(--cg-coral)] transition-colors">
-                        EXPLORE
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/pricing" className="hover:text-[var(--cg-coral)] transition-colors">
-                        PRICING
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/operator" className="hover:text-[var(--cg-coral)] transition-colors">
-                        OPERATOR
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/parkability" className="hover:text-[var(--cg-coral)] transition-colors">
-                        PARKABILITY
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/civicsignal" className="hover:text-[var(--cg-coral)] transition-colors">
-                        CIVICSIGNAL
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/profile" className="hover:text-[var(--cg-coral)] transition-colors">
-                        PROFILE
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </footer>
+          <Footer />
           <MobileNav />
           <CookieBanner />
         </SignalProvider>

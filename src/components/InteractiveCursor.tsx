@@ -5,8 +5,7 @@ import { motion, useMotionValue, useSpring } from "motion/react";
 
 /**
  * Custom spring-animated cursor that reacts to interactive elements
- * (links, buttons, cards) on desktop fine-pointer devices.
- * State updates are guarded against redundant re-renders on mousemove.
+ * (links, buttons, cards) strictly on fine-pointer hover-capable desktop devices.
  */
 export function InteractiveCursor() {
   const [visible, setVisible] = useState(false);
@@ -26,11 +25,13 @@ export function InteractiveCursor() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+    const isFineHoverDesktop = window.matchMedia(
+      "(pointer: fine) and (hover: hover)"
+    ).matches;
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (!isFinePointer || prefersReduced) return;
+    if (!isFineHoverDesktop || prefersReduced) return;
 
     const onMove = (e: MouseEvent) => {
       cursorX.set(e.clientX);

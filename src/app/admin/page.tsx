@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   CheckCircle2,
   CreditCard,
@@ -18,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useSignals } from "@/components/SignalContext";
+import { TopographicPattern } from "@/components/TopographicPattern";
 import { formatMoney } from "@/lib/plansData";
 import {
   Booking,
@@ -172,15 +174,16 @@ export default function AdminConsolePage() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      {/* Hero */}
-      <section className="bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/20">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3">
+      {/* Topographic Obsidian Hero (always renders <h1> across 401/403/200) */}
+      <section className="relative overflow-hidden bg-[var(--cg-ink)] text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-12 border-b-2 border-[var(--cg-coral)]">
+        <TopographicPattern variant="obsidian" />
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[var(--cg-amber)]">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               Platform Governance &amp; Ledger
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.5rem,7.2vw,5.25rem)] leading-[0.86]">
               ADMIN CONSOLE
             </h1>
             <p className="font-editorial italic text-lg text-[var(--cg-cream)]/85 max-w-2xl">
@@ -204,20 +207,20 @@ export default function AdminConsolePage() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-8">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 space-y-8">
         {loading && !data && httpStatus === null && (
-          <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-8 text-center font-mono text-xs uppercase tracking-widest text-[var(--cg-muted)]">
+          <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-8 text-center font-mono text-xs uppercase tracking-widest text-[var(--cg-muted)]">
             Verifying Admin Access...
           </div>
         )}
 
         {/* 401 Unauthenticated */}
         {httpStatus === 401 && (
-          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-crimson)] p-8 max-w-2xl space-y-5">
+          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-crimson)] p-6 sm:p-8 max-w-2xl space-y-5">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
               <Lock className="w-4 h-4" /> HTTP 401 · Sign In Required
             </div>
-            <h2 className="font-display text-4xl text-[var(--cg-ink)]">
+            <h2 className="font-display text-3xl sm:text-4xl text-[var(--cg-ink)]">
               AUTHENTICATION REQUIRED
             </h2>
             <p className="text-sm text-[var(--cg-muted)] leading-relaxed">
@@ -227,9 +230,10 @@ export default function AdminConsolePage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/profile?redirect=/admin"
-                className="px-6 py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)]"
+                className="group inline-flex items-center gap-2 px-6 py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors"
               >
-                SIGN IN TO CONTINUE
+                <span>SIGN IN TO CONTINUE</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link
                 href="/explore"
@@ -243,12 +247,12 @@ export default function AdminConsolePage() {
 
         {/* 403 Forbidden */}
         {httpStatus === 403 && (
-          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-crimson)] p-8 max-w-2xl space-y-5">
+          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-crimson)] p-6 sm:p-8 max-w-2xl space-y-5">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
               <ShieldAlert className="w-4 h-4" /> HTTP 403 · Admin Access
               Required
             </div>
-            <h2 className="font-display text-4xl text-[var(--cg-ink)]">
+            <h2 className="font-display text-3xl sm:text-4xl text-[var(--cg-ink)]">
               ADMINISTRATOR ROLE REQUIRED
             </h2>
             <p className="text-sm text-[var(--cg-muted)] leading-relaxed">
@@ -264,9 +268,10 @@ export default function AdminConsolePage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/profile"
-                className="px-5 py-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson)]"
+                className="group inline-flex items-center gap-2 px-5 py-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson)] transition-colors"
               >
-                SWITCH ACCOUNT
+                <span>SWITCH ACCOUNT</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link
                 href="/operator"
@@ -341,7 +346,7 @@ export default function AdminConsolePage() {
                 PENDING BOOKINGS ({data.pendingBookings.length})
               </h2>
               {data.pendingBookings.length === 0 ? (
-                <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 text-sm text-[var(--cg-muted)]">
+                <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 text-sm text-[var(--cg-muted)]">
                   All request-based bookings have been reviewed.
                 </div>
               ) : (
@@ -351,10 +356,10 @@ export default function AdminConsolePage() {
                     return (
                       <div
                         key={bk.id}
-                        className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-wrap items-center justify-between gap-4"
+                        className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4 flex flex-wrap items-center justify-between gap-4"
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 text-xs font-mono">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
                             <span className="font-bold text-[var(--cg-ink)]">
                               {bk.reference}
                             </span>
@@ -415,13 +420,13 @@ export default function AdminConsolePage() {
                 RECENT TRANSACTIONS ({data.recentTransactions.length})
               </h2>
               {data.recentTransactions.length === 0 ? (
-                <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 text-sm text-[var(--cg-muted)]">
+                <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 text-sm text-[var(--cg-muted)]">
                   No commercial transactions recorded yet.
                 </div>
               ) : (
-                <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[var(--cg-cream)] border-b border-[var(--cg-border)] font-mono uppercase text-[var(--cg-muted)]">
+                <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] overflow-x-auto">
+                  <table className="w-full min-w-[680px] text-left text-xs">
+                    <thead className="bg-[var(--cg-cream)] border-b-2 border-[var(--cg-ink)] font-mono uppercase text-[var(--cg-muted)]">
                       <tr>
                         <th className="px-4 py-3">Reference</th>
                         <th className="px-4 py-3">Kind</th>
@@ -435,27 +440,27 @@ export default function AdminConsolePage() {
                     <tbody className="divide-y divide-[var(--cg-border)]">
                       {data.recentTransactions.map((tx) => (
                         <tr key={tx.id}>
-                          <td className="px-4 py-3 font-mono font-semibold">
+                          <td className="px-4 py-3 font-mono font-semibold whitespace-nowrap">
                             {tx.reference}
                           </td>
-                          <td className="px-4 py-3 font-mono uppercase">
+                          <td className="px-4 py-3 font-mono uppercase whitespace-nowrap">
                             {tx.kind}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 whitespace-nowrap">
                             {tx.userEmail || "Guest"} · {tx.paymentBrand} ••••{" "}
                             {tx.last4}
                           </td>
-                          <td className="px-4 py-3 font-semibold">
+                          <td className="px-4 py-3 font-semibold whitespace-nowrap">
                             {formatMoney(tx.amount, tx.currency)} ({tx.currency})
                           </td>
-                          <td className="px-4 py-3 font-mono">
+                          <td className="px-4 py-3 font-mono whitespace-nowrap">
                             ${tx.amountUsd.toFixed(2)}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[var(--cg-muted)]">
+                          <td className="px-4 py-3 font-mono text-[var(--cg-muted)] whitespace-nowrap">
                             ${tx.platformFeeUsd.toFixed(2)} / $
                             {tx.netOperatorAmountUsd.toFixed(2)}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 whitespace-nowrap">
                             <span
                               className={`px-2 py-0.5 font-mono uppercase text-[10px] border ${
                                 tx.status === "succeeded"
@@ -483,7 +488,7 @@ export default function AdminConsolePage() {
                 {data.recentSignals.map((sig) => (
                   <div
                     key={sig.id}
-                    className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-4 flex flex-col justify-between gap-3"
+                    className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-4 flex flex-col justify-between gap-3"
                   >
                     <div>
                       <div className="flex items-center justify-between text-xs font-mono uppercase">
@@ -546,15 +551,15 @@ function KpiCard({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-5">
+    <div className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 min-w-0">
       <div className="flex items-center justify-between text-xs font-mono uppercase text-[var(--cg-muted)]">
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
         {icon}
       </div>
-      <div className="font-display text-4xl text-[var(--cg-ink)] mt-2">
+      <div className="font-display text-3xl sm:text-4xl text-[var(--cg-ink)] mt-2 truncate">
         {value}
       </div>
-      <div className="text-[11px] font-mono text-[var(--cg-muted)] mt-1">
+      <div className="text-[11px] font-mono text-[var(--cg-muted)] mt-1 truncate">
         {sub}
       </div>
     </div>

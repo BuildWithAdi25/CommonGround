@@ -858,8 +858,8 @@ describe("CommonGround Challenger Empirical Regression Suite", () => {
       freshClient.abort();
     });
 
-    it("2D. Multi-currency FX math (JPY, INR, GBP, USD, SGD, AUD) + 8%/3%/0% operator fees + refund exclusion on overviews", async () => {
-      // Upgrade Growth (3% fee) & Enterprise (0% fee) operators
+    it("2D. Multi-currency FX math (JPY, INR, GBP, USD, SGD, AUD) + 8%/2%/0% operator fees + refund exclusion on overviews", async () => {
+      // Upgrade Growth (2% fee) & Enterprise (0% fee) operators
       const growthSub = await apiRequest(baseUrl, "/api/saas/checkout", {
         method: "POST",
         jar: opGrowthJar,
@@ -889,13 +889,13 @@ describe("CommonGround Challenger Empirical Regression Suite", () => {
       assert.equal(entSub.status, 201);
 
       // Starter op (8% fee) owns JPY & INR spaces
-      // Growth op (3% fee) owns GBP & USD spaces
+      // Growth op (2% fee) owns GBP & USD spaces
       // Enterprise op (0% fee) owns SGD & AUD spaces
       const configs = [
         { jar: opStarterJar, feePct: 8, currency: "JPY", price: 500, name: "FX Tokyo Garden" },
         { jar: opStarterJar, feePct: 8, currency: "INR", price: 1000, name: "FX Pune Lawn" },
-        { jar: opGrowthJar, feePct: 3, currency: "GBP", price: 100, name: "FX London Pitch" },
-        { jar: opGrowthJar, feePct: 3, currency: "USD", price: 50, name: "FX NYC Court" },
+        { jar: opGrowthJar, feePct: 2, currency: "GBP", price: 100, name: "FX London Pitch" },
+        { jar: opGrowthJar, feePct: 2, currency: "USD", price: 50, name: "FX NYC Court" },
         { jar: opEnterpriseJar, feePct: 0, currency: "SGD", price: 40, name: "FX Singapore Deck" },
         { jar: opEnterpriseJar, feePct: 0, currency: "AUD", price: 60, name: "FX Sydney Lawn" },
       ];
@@ -1014,7 +1014,7 @@ describe("CommonGround Challenger Empirical Regression Suite", () => {
       assert.equal(starterOverview.json.analytics.revenueByCurrency.INR.gross, 1000);
       assert.equal(starterOverview.json.analytics.revenueByCurrency.JPY.gross, 500);
 
-      // Check Growth overview (GBP 100 + USD 50 @ 3%)
+      // Check Growth overview (GBP 100 + USD 50 @ 2%)
       const growthOverview = await apiRequest(baseUrl, "/api/operator/overview", {
         jar: opGrowthJar,
       });
@@ -1025,11 +1025,11 @@ describe("CommonGround Challenger Empirical Regression Suite", () => {
       );
       assert.equal(
         growthOverview.json.analytics.platformFeesUsd,
-        round2(refToUsd(3, "GBP") + refToUsd(1.5, "USD"))
+        round2(refToUsd(2, "GBP") + refToUsd(1, "USD"))
       );
       assert.equal(
         growthOverview.json.analytics.netRevenueUsd,
-        round2(refToUsd(97, "GBP") + refToUsd(48.5, "USD"))
+        round2(refToUsd(98, "GBP") + refToUsd(49, "USD"))
       );
 
       // Check Enterprise overview (SGD 40 + AUD 60 @ 0%)
@@ -1053,7 +1053,7 @@ describe("CommonGround Challenger Empirical Regression Suite", () => {
       });
       assert.equal(adminRes.status, 200);
       const centralParkUsd = 25; // from test 1C
-      const subsUsd = 49 + 149; // operator-growth + operator-enterprise
+      const subsUsd = 19 + 49; // operator-growth ($19) + operator-enterprise ($49) in HEAD plansData.ts
       const allSixFxUsd = bookedResults.reduce((acc, r) => acc + r.tx.amountUsd, 0);
       assert.equal(
         adminRes.json.stats.grossVolumeUsd,

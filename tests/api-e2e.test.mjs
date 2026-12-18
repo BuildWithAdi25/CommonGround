@@ -319,13 +319,13 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       assert.ok(res.json?.spacesCount >= 34, `Expected >= 34 spaces, got ${res.json?.spacesCount}`);
     });
 
-    it("GET /api/spaces returns all 34 spaces with verified coordinates, pricing, and capacity", async () => {
+    it("GET /api/spaces returns all 36 spaces with verified coordinates, pricing, and capacity", async () => {
       const res = await apiRequest(baseUrl, "/api/spaces");
       assert.equal(res.status, 200);
       assert.equal(res.headers.get("cache-control"), "no-store");
       const spaces = res.json?.spaces;
       assert.ok(Array.isArray(spaces));
-      assert.equal(spaces.length, 34);
+      assert.equal(spaces.length, 36);
 
       for (const space of spaces) {
         assert.ok(space.id && space.name && space.city);
@@ -708,8 +708,8 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       });
       assert.equal(subCheckout.status, 201);
       assert.equal(subCheckout.json?.subscription?.planId, "visitor-plus");
-      assert.equal(subCheckout.json?.subscription?.remainingDayPasses, 2);
-      assert.equal(subCheckout.json?.transaction?.amountUsd, 9);
+      assert.equal(subCheckout.json?.subscription?.remainingDayPasses, 1);
+      assert.equal(subCheckout.json?.transaction?.amountUsd, 3);
       assert.equal(subCheckout.json?.transaction?.last4, "4242");
 
       // Redeem complimentary day pass on empress-garden-pune (dayPassPrice = 20 INR)
@@ -745,9 +745,9 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       const activePlus = subsAfterPass.json?.subscriptions?.find(
         (s) => s.planId === "visitor-plus" && s.status === "active"
       );
-      assert.equal(activePlus?.remainingDayPasses, 1);
+      assert.equal(activePlus?.remainingDayPasses, 0);
 
-      // Paid slot with 20% Visitor Plus discount on 500 INR -> 400 INR (8% default Starter fee = 32 INR)
+      // Paid slot with 10% Local Pass (visitor-plus) discount on 500 INR -> 450 INR (8% default unowned fee = 36 INR)
       const slotBooking = await apiRequest(baseUrl, "/api/saas/checkout", {
         method: "POST",
         jar: visitorJar,
@@ -770,11 +770,11 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       });
       assert.equal(slotBooking.status, 201);
       assert.equal(slotBooking.json?.booking?.paymentStatus, "paid");
-      assert.equal(slotBooking.json?.booking?.amountPaid, 400);
-      assert.equal(slotBooking.json?.booking?.discountApplied, 100);
-      assert.equal(slotBooking.json?.transaction?.amount, 400);
-      assert.equal(slotBooking.json?.transaction?.platformFee, 32);
-      assert.equal(slotBooking.json?.transaction?.amountUsd, 4.8);
+      assert.equal(slotBooking.json?.booking?.amountPaid, 450);
+      assert.equal(slotBooking.json?.booking?.discountApplied, 50);
+      assert.equal(slotBooking.json?.transaction?.amount, 450);
+      assert.equal(slotBooking.json?.transaction?.platformFee, 36);
+      assert.equal(slotBooking.json?.transaction?.amountUsd, 5.4);
       state.paidBookingId = slotBooking.json?.booking?.id;
 
       // Cancel paid booking -> paymentStatus: "refunded"
@@ -973,7 +973,7 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       );
       assert.equal(unpauseSpace.status, 200);
 
-      // Upgrade operator to Growth (3% fee, 15 listings)
+      // Upgrade operator to Growth (2% fee, 5 listings)
       const opSub = await apiRequest(baseUrl, "/api/saas/checkout", {
         method: "POST",
         jar: operatorJar,
@@ -988,7 +988,7 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       });
       assert.equal(opSub.status, 201);
 
-      // Visitor books operator's USD space (20% Plus discount on $100 = $80; 3% Growth fee = $2.40; net = $77.60)
+      // Visitor books operator's USD space (10% Local Pass discount on $100 = $90; 2% Growth fee = $1.80; net = $88.20)
       const usdBooking = await apiRequest(baseUrl, "/api/saas/checkout", {
         method: "POST",
         jar: visitorJar,
@@ -1010,12 +1010,12 @@ describe("CommonGround Black-Box API E2E Suite", () => {
         },
       });
       assert.equal(usdBooking.status, 201);
-      assert.equal(usdBooking.json?.transaction?.amount, 80);
-      assert.equal(usdBooking.json?.transaction?.platformFee, 2.4);
-      assert.equal(usdBooking.json?.transaction?.netOperatorAmount, 77.6);
-      assert.equal(usdBooking.json?.transaction?.amountUsd, 80);
+      assert.equal(usdBooking.json?.transaction?.amount, 90);
+      assert.equal(usdBooking.json?.transaction?.platformFee, 1.8);
+      assert.equal(usdBooking.json?.transaction?.netOperatorAmount, 88.2);
+      assert.equal(usdBooking.json?.transaction?.amountUsd, 90);
 
-      // Visitor pays for Request Based booking on claimed space (joggers-park-amphitheatre-pune, 1800 INR -> 20% off = 1440 INR)
+      // Visitor pays for Request Based booking on claimed space (joggers-park-amphitheatre-pune, 1800 INR -> 10% off = 1620 INR)
       const pendingPaid = await apiRequest(baseUrl, "/api/saas/checkout", {
         method: "POST",
         jar: visitorJar,
@@ -1089,14 +1089,14 @@ describe("CommonGround Black-Box API E2E Suite", () => {
       assert.equal(complete.status, 200);
       assert.equal(complete.json?.booking?.status, "Completed");
 
-      // Operator analytics should include the $80 succeeded USD tx and exclude the refunded INR tx
+      // Operator analytics should include the $90 succeeded USD tx and exclude the refunded INR tx
       const opOverview = await apiRequest(baseUrl, "/api/operator/overview", {
         jar: operatorJar,
       });
       assert.equal(opOverview.status, 200);
-      assert.equal(opOverview.json?.analytics?.grossRevenueUsd, 80);
-      assert.equal(opOverview.json?.analytics?.platformFeesUsd, 2.4);
-      assert.equal(opOverview.json?.analytics?.netRevenueUsd, 77.6);
+      assert.equal(opOverview.json?.analytics?.grossRevenueUsd, 90);
+      assert.equal(opOverview.json?.analytics?.platformFeesUsd, 1.8);
+      assert.equal(opOverview.json?.analytics?.netRevenueUsd, 88.2);
       const refundedTx = opOverview.json?.transactions?.find(
         (t) => t.bookingId === state.pendingPaidBookingId
       );

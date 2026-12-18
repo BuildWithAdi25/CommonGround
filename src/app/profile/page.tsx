@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Bookmark,
   Building2,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useSignals } from "@/components/SignalContext";
+import { TopographicPattern } from "@/components/TopographicPattern";
 import { SAAS_PLANS } from "@/lib/plansData";
 import { SessionUser, Subscription } from "@/lib/types";
 
@@ -220,15 +222,16 @@ function ProfileInner() {
 
   return (
     <div className="min-h-screen bg-[var(--cg-cream)]">
-      {/* Hero */}
-      <section className="bg-[var(--cg-ink)] text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12 border-b border-black/20">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3">
+      {/* Topographic Obsidian Hero */}
+      <section className="relative overflow-hidden bg-[var(--cg-ink)] text-[var(--cg-cream)] px-5 sm:px-10 lg:px-14 py-12 border-b-2 border-[var(--cg-coral)]">
+        <TopographicPattern variant="obsidian" />
+        <div className="relative z-10 max-w-7xl mx-auto flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[var(--cg-coral)]">
               <User className="w-4 h-4" aria-hidden="true" />
               Account, Memberships &amp; Preferences
             </div>
-            <h1 className="font-display text-5xl sm:text-7xl leading-[0.88]">
+            <h1 className="font-display text-[clamp(2.5rem,7.2vw,5.25rem)] leading-[0.86] break-words">
               {user ? user.name : "YOUR PROFILE"}
             </h1>
             <p className="font-editorial italic text-lg text-[var(--cg-cream)]/85 max-w-2xl">
@@ -243,17 +246,19 @@ function ProfileInner() {
               {(user.role === "operator" || user.role === "admin") && (
                 <Link
                   href="/operator"
-                  className="px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
+                  className="group inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
                 >
-                  OPERATOR PORTAL
+                  <span>OPERATOR PORTAL</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               )}
               {user.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="px-4 py-2.5 bg-[var(--cg-amber)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
+                  className="group inline-flex items-center gap-1.5 px-4 py-2.5 bg-[var(--cg-amber)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-cream)] transition-colors"
                 >
-                  ADMIN CONSOLE
+                  <span>ADMIN CONSOLE</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               )}
               <button
@@ -262,7 +267,7 @@ function ProfileInner() {
                 onClick={handleSignOut}
                 className="inline-flex items-center gap-2 px-4 py-2.5 border border-[var(--cg-cream)]/40 text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson)] hover:border-[var(--cg-crimson)] transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-4 h-4" aria-hidden="true" />
                 Sign Out
               </button>
             </div>
@@ -270,18 +275,18 @@ function ProfileInner() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-10 grid lg:grid-cols-12 gap-8 items-start">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-10 grid lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Auth OR Account + Subscriptions */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 space-y-6 min-w-0">
           {authSuccess && (
-            <div className="bg-[var(--cg-surface)] border border-[#2D6A4F] px-4 py-3 text-sm text-[#2D6A4F] flex items-center gap-2">
+            <div className="bg-[var(--cg-surface)] border-2 border-[#2D6A4F] px-4 py-3 text-sm text-[#2D6A4F] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{authSuccess}</span>
             </div>
           )}
 
           {!user ? (
-            <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 sm:p-8 space-y-6">
+            <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-8 space-y-6">
               {redirectTarget && (
                 <div className="bg-[var(--cg-amber)]/20 border border-[var(--cg-amber)] px-4 py-2.5 text-xs font-mono text-[var(--cg-ink)]">
                   Sign in or register to continue to{" "}
@@ -289,20 +294,21 @@ function ProfileInner() {
                 </div>
               )}
 
-              <div className="flex border-b border-[var(--cg-border)]">
+              <div className="flex border-b-2 border-[var(--cg-ink)]">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthTab("signin");
                     setAuthError(null);
                   }}
-                  className={`flex-1 py-3 font-display text-xl tracking-wide flex items-center justify-center gap-2 border-b-2 transition-colors cursor-pointer ${
+                  className={`flex-1 py-3 font-display text-xl tracking-wide flex items-center justify-center gap-2 border-b-2 -mb-[2px] transition-colors cursor-pointer ${
                     authTab === "signin"
-                      ? "border-[var(--cg-crimson)] text-[var(--cg-crimson)]"
+                      ? "border-[var(--cg-crimson)] bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
                       : "border-transparent text-[var(--cg-muted)] hover:text-[var(--cg-ink)]"
                   }`}
                 >
-                  <LogIn className="w-4 h-4" /> SIGN IN
+                  <LogIn className="w-4 h-4" aria-hidden="true" />
+                  <span>SIGN IN</span>
                 </button>
                 <button
                   type="button"
@@ -310,13 +316,14 @@ function ProfileInner() {
                     setAuthTab("register");
                     setAuthError(null);
                   }}
-                  className={`flex-1 py-3 font-display text-xl tracking-wide flex items-center justify-center gap-2 border-b-2 transition-colors cursor-pointer ${
+                  className={`flex-1 py-3 font-display text-xl tracking-wide flex items-center justify-center gap-2 border-b-2 -mb-[2px] transition-colors cursor-pointer ${
                     authTab === "register"
-                      ? "border-[var(--cg-crimson)] text-[var(--cg-crimson)]"
+                      ? "border-[var(--cg-crimson)] bg-[var(--cg-crimson)] text-[var(--cg-cream)]"
                       : "border-transparent text-[var(--cg-muted)] hover:text-[var(--cg-ink)]"
                   }`}
                 >
-                  <UserPlus className="w-4 h-4" /> REGISTER
+                  <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  <span>REGISTER</span>
                 </button>
               </div>
 
@@ -390,11 +397,11 @@ function ProfileInner() {
                       <span className="block text-xs font-mono uppercase text-[var(--cg-muted)] mb-1.5">
                         Account Type
                       </span>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                           type="button"
                           onClick={() => setAccountType("user")}
-                          className={`p-3 border text-left transition-colors cursor-pointer ${
+                          className={`p-3 border-2 text-left transition-colors cursor-pointer ${
                             accountType === "user"
                               ? "border-[var(--cg-crimson)] bg-[var(--cg-crimson)]/10"
                               : "border-[var(--cg-border)] bg-[var(--cg-cream)]"
@@ -410,7 +417,7 @@ function ProfileInner() {
                         <button
                           type="button"
                           onClick={() => setAccountType("operator")}
-                          className={`p-3 border text-left transition-colors cursor-pointer ${
+                          className={`p-3 border-2 text-left transition-colors cursor-pointer ${
                             accountType === "operator"
                               ? "border-[var(--cg-crimson)] bg-[var(--cg-crimson)]/10"
                               : "border-[var(--cg-border)] bg-[var(--cg-cream)]"
@@ -450,26 +457,40 @@ function ProfileInner() {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="group w-full py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-xl tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
-                  {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {authTab === "signin" ? "SIGN IN TO COMMONGROUND" : "CREATE ACCOUNT"}
+                  {authLoading && (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>
+                    {authTab === "signin"
+                      ? "SIGN IN TO COMMONGROUND"
+                      : "CREATE ACCOUNT"}
+                  </span>
+                  {!authLoading && (
+                    <ArrowRight
+                      className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               </form>
             </section>
           ) : (
             <>
               {/* Account Overview Card */}
-              <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-6 space-y-4">
+              <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
                 <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)]">
                       Signed-In Member
                     </div>
-                    <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1">
+                    <h2 className="font-display text-3xl text-[var(--cg-ink)] mt-1 break-words">
                       {user.name}
                     </h2>
-                    <p className="text-sm text-[var(--cg-muted)]">{user.email}</p>
+                    <p className="text-sm text-[var(--cg-muted)] break-all">
+                      {user.email}
+                    </p>
                     {user.organizationName && (
                       <p className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--cg-ink)] mt-2 bg-[var(--cg-cream)] border border-[var(--cg-border)] px-2.5 py-1">
                         <Building2 className="w-3.5 h-3.5 text-[var(--cg-teal)]" />
@@ -491,16 +512,17 @@ function ProfileInner() {
                     </p>
                     <Link
                       href="/operator"
-                      className="px-3.5 py-2 bg-[var(--cg-ink)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson)]"
+                      className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--cg-ink)] text-[var(--cg-cream)] text-xs font-mono uppercase tracking-wider hover:bg-[var(--cg-crimson)] transition-colors"
                     >
-                      Become an Operator
+                      <span>Become an Operator</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                     </Link>
                   </div>
                 )}
               </section>
 
               {/* Active Subscriptions Panel */}
-              <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
+              <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap border-b border-[var(--cg-border)] pb-3">
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5 text-[var(--cg-crimson)]" />
@@ -510,9 +532,10 @@ function ProfileInner() {
                   </div>
                   <Link
                     href="/pricing"
-                    className="text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] underline underline-offset-4 hover:text-[var(--cg-coral)]"
+                    className="group inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider text-[var(--cg-crimson)] underline underline-offset-4 hover:text-[var(--cg-coral)]"
                   >
-                    Browse Plans
+                    <span>Browse Plans</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </div>
 
@@ -535,9 +558,10 @@ function ProfileInner() {
                     </p>
                     <Link
                       href="/pricing"
-                      className="inline-block px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson-deep)]"
+                      className="group inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-base tracking-wide hover:bg-[var(--cg-crimson-deep)] transition-colors"
                     >
-                      UPGRADE TO VISITOR PLUS OR PRO
+                      <span>UPGRADE TO VISITOR PLUS OR PRO</span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                     </Link>
                   </div>
                 ) : (
@@ -616,9 +640,9 @@ function ProfileInner() {
         </div>
 
         {/* Right Column: City Preferences, Saved Spaces & Local Cache */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 space-y-6 min-w-0">
           {/* Preferred City & Saved Spaces */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-5">
+          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-6 space-y-5">
             <div className="border-b border-[var(--cg-border)] pb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-[var(--cg-teal)]" />
@@ -703,7 +727,7 @@ function ProfileInner() {
           </section>
 
           {/* Local Browser Cache Reset */}
-          <section className="bg-[var(--cg-surface)] border border-[var(--cg-border)] p-6 space-y-4">
+          <section className="bg-[var(--cg-surface)] border-2 border-[var(--cg-ink)] p-5 sm:p-6 space-y-4">
             <h2 className="font-display text-2xl text-[var(--cg-ink)]">
               LOCAL BROWSER CACHE
             </h2>
@@ -718,7 +742,7 @@ function ProfileInner() {
               <button
                 type="button"
                 onClick={handleResetCache}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-coral-hover)] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--cg-coral)] text-[var(--cg-ink)] border border-[var(--cg-ink)] font-display text-base tracking-wide hover:bg-[var(--cg-coral-hover)] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 RESET LOCAL CACHE
