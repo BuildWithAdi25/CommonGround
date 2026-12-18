@@ -100,6 +100,9 @@ export default function OperatorPortalPage() {
   const [newCategory, setNewCategory] = useState<SpaceCategory>(
     SPACE_CATEGORIES[0]
   );
+  const [refCode, setRefCode] = useState("");
+  const [refStatus, setRefStatus] = useState<string | null>(null);
+  const [refLoading, setRefLoading] = useState(false);
   const [newCity, setNewCity] = useState("Pune");
   const [newCountry, setNewCountry] = useState("India");
   const [newLocality, setNewLocality] = useState("");
@@ -522,7 +525,72 @@ export default function OperatorPortalPage() {
           </div>
 
           {isAuthorized && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 items-center">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const code = refCode.trim().toUpperCase();
+                  if (!code) return;
+                  const match = (overview?.bookings ?? []).find(
+                    (b) => b.reference.toUpperCase() === code && b.status === "Confirmed"
+                  );
+                  if (!match) {
+                    setRefStatus(`No confirmed booking found for ${code}.`);
+                    return;
+                  }
+                  setRefLoading(true);
+                  setRefStatus(null);
+                  try {
+                    const res = await fetch(
+                      `/api/spaces/${encodeURIComponent(match.spaceId)}/checkin`,
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          partySize: match.visitorCount,
+                          action: "checkin",
+                        }),
+                      }
+                    );
+                    const data = await res.json();
+                    if (!res.ok) {
+                      setRefStatus(data?.error ?? "Check-in failed.");
+                    } else {
+                      setRefStatus(
+                        `Checked in ${code} (${match.visitorCount} visitors). Live occupancy: ${data.space?.currentOccupancy ?? "?"}/${data.space?.capacity ?? "?"}`
+                      );
+                      setRefCode("");
+                      void fetchOverview();
+                    }
+                  } catch {
+                    setRefStatus("Network error during check-in.");
+                  } finally {
+                    setRefLoading(false);
+                  }
+                }}
+                className="flex items-center gap-2 bg-black/25 px-3 py-1.5 border border-white/20"
+              >
+                <input
+                  type="text"
+                  value={refCode}
+                  onChange={(e) => setRefCode(e.target.value)}
+                  placeholder="Check in Ref (CG-XXXXX)"
+                  aria-label="Check in by booking reference"
+                  className="bg-transparent text-xs font-mono text-[var(--cg-cream)] placeholder:text-white/50 outline-none w-40"
+                />
+                <button
+                  type="submit"
+                  disabled={refLoading}
+                  className="px-2.5 py-1 bg-[var(--cg-amber)] text-[var(--cg-ink)] text-xs font-mono uppercase font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {refLoading ? "..." : "Check In"}
+                </button>
+              </form>
+              {refStatus && (
+                <span className="text-xs font-mono text-[var(--cg-amber)]">
+                  {refStatus}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setShowCreate((prev) => !prev)}

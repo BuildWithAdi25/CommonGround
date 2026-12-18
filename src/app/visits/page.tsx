@@ -64,6 +64,8 @@ export default function MyVisitsPage() {
     "all" | "Confirmed" | "Pending" | "Cancelled" | "Completed"
   >("all");
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+  const [openPassId, setOpenPassId] = useState<string | null>(null);
+  const [copiedPassId, setCopiedPassId] = useState<string | null>(null);
   const [newDate, setNewDate] = useState("");
   const [newStart, setNewStart] = useState("");
   const [newEnd, setNewEnd] = useState("");
@@ -388,6 +390,22 @@ export default function MyVisitsPage() {
                         booking.status !== "Rejected" &&
                         booking.status !== "Completed" && (
                           <>
+                            {booking.status === "Confirmed" &&
+                              booking.accessType !== "Open Access" && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenPassId((prev) =>
+                                      prev === booking.id ? null : booking.id
+                                    )
+                                  }
+                                  className="px-3 py-1.5 bg-[var(--cg-ink)] text-[var(--cg-cream)] font-mono text-xs uppercase cursor-pointer hover:bg-[var(--cg-crimson)] transition-colors"
+                                >
+                                  {openPassId === booking.id
+                                    ? "Hide Pass"
+                                    : "Show Pass"}
+                                </button>
+                              )}
                             <button
                               type="button"
                               disabled={isBusy}
@@ -416,6 +434,76 @@ export default function MyVisitsPage() {
                         )}
                     </div>
                   </div>
+
+                  {openPassId === booking.id &&
+                    booking.status === "Confirmed" &&
+                    booking.accessType !== "Open Access" && (
+                      <div className="mt-3 bg-[var(--cg-ink)] text-[var(--cg-cream)] p-4 border border-[var(--cg-border)] space-y-3">
+                        <div className="flex items-center justify-between text-[11px] font-mono uppercase">
+                          <span className="text-[var(--cg-coral)]">
+                            Digital Entry Pass
+                          </span>
+                          <span>{booking.reference}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="space-y-1 text-xs">
+                            <p className="font-display text-xl leading-none">
+                              {space?.name ?? booking.spaceId}
+                            </p>
+                            <p className="opacity-80">
+                              {booking.visitDate} · {booking.startTime}–
+                              {booking.endTime}
+                            </p>
+                            <p className="opacity-80">
+                              {booking.visitorCount} visitors · {booking.activity}
+                            </p>
+                          </div>
+                          <svg
+                            viewBox="0 0 96 36"
+                            className="w-24 h-9 shrink-0 bg-[var(--cg-cream)] p-1"
+                            aria-label={`Pass barcode for ${booking.reference}`}
+                          >
+                            {booking.reference.split("").map((ch, idx) => {
+                              const code = ch.charCodeAt(0);
+                              const w = (code % 3) + 1.5;
+                              return (
+                                <rect
+                                  key={idx}
+                                  x={4 + idx * 11}
+                                  y={3}
+                                  width={w}
+                                  height={30}
+                                  fill="#111111"
+                                />
+                              );
+                            })}
+                          </svg>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-white/15 text-xs">
+                          <span className="opacity-70 font-mono">
+                            Present at venue gate
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const text = `*CommonGround Entry Pass*\nRef: ${booking.reference}\nVenue: ${space?.name ?? booking.spaceId}\nDate: ${booking.visitDate} (${booking.startTime}–${booking.endTime})\nVisitors: ${booking.visitorCount} · ${booking.activity}`;
+                              try {
+                                await navigator.clipboard.writeText(text);
+                                setCopiedPassId(booking.id);
+                                setTimeout(() => setCopiedPassId(null), 2000);
+                              } catch {
+                                // Ignore clipboard errors
+                              }
+                            }}
+                            className="px-3 py-1 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-semibold cursor-pointer"
+                          >
+                            {copiedPassId === booking.id
+                              ? "Copied!"
+                              : "Copy Pass Details"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                   {rescheduleId === booking.id && (
                     <div className="pt-3 border-t border-[var(--cg-border)] grid sm:grid-cols-4 gap-2 items-end">
