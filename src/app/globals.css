@@ -21,9 +21,10 @@
   --status-resolved: #2D6A4F;
   --status-sample: #665850;
 
-  --font-display: "Arial Narrow", "Helvetica Neue", "Impact", sans-serif;
-  --font-serif: "Georgia", "Times New Roman", serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-display), "Barlow Condensed", sans-serif;
+  --font-serif: var(--font-serif), "Instrument Serif", Georgia, serif;
+  --font-sans: var(--font-sans), "DM Sans", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "IBM Plex Mono", monospace;
 }
 
 @theme inline {
@@ -39,6 +40,7 @@
   --font-display: var(--font-display);
   --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 html,
@@ -54,8 +56,8 @@ body {
 .font-display {
   font-family: var(--font-display);
   font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 0.88;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
   text-transform: uppercase;
   overflow-wrap: break-word;
   min-width: 0;
@@ -63,6 +65,7 @@ body {
 
 .font-editorial {
   font-family: var(--font-serif);
+  letter-spacing: -0.01em;
 }
 
 /* Subtle chevron/zigzag background pattern inspired by Monument.tv coral panels */
