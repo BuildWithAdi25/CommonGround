@@ -136,7 +136,16 @@ export interface OpenSpace {
   entryPrice: string;
   accessType: AccessType;
   verificationStatus: VerificationStatus;
-  partnerLinks?: { label: string; url: string }[];
+  isPartnerBooked?: boolean;
+  featured?: boolean;
+  vibeTags?: string[];
+  bestTimeToVisit?: string;
+  partnerLinks?: {
+    label: string;
+    url: string;
+    platform?: "swiggy_dineout" | "district" | "zomato" | "other";
+    ctaNote?: string;
+  }[];
   accessibilityHighlights: string[];
   capacity: number;
   currentOccupancy: number;

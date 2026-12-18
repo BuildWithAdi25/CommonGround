@@ -34,6 +34,7 @@ function ExploreContent() {
   const [activity, setActivity] = useState(searchParams.get("activity") ?? "");
   const [visitDate, setVisitDate] = useState(searchParams.get("date") ?? "");
   const [savedOnly, setSavedOnly] = useState(false);
+  const [dateNightOnly, setDateNightOnly] = useState(false);
   const [accessType, setAccessType] = useState<AccessType | "">("");
   const [selectedFacilities, setSelectedFacilities] = useState<
     FacilityOption[]
@@ -79,6 +80,7 @@ function ExploreContent() {
     setActivity("");
     setVisitDate("");
     setSavedOnly(false);
+    setDateNightOnly(false);
     setAccessType("");
     setSelectedFacilities([]);
     setSelectedCity(null);
@@ -154,6 +156,13 @@ function ExploreContent() {
     const q = query.trim().toLowerCase();
     const list = visibleSpaces.filter((space) => {
       if (savedOnly && !preferences.savedSpaces.includes(space.id)) return false;
+      if (
+        dateNightOnly &&
+        !space.activities.includes("Date Night") &&
+        !space.activities.includes("Anniversary")
+      ) {
+        return false;
+      }
       if (selectedCity && space.city !== selectedCity) return false;
       if (category && space.category !== category) return false;
       if (activity && !space.activities.includes(activity as never))
@@ -194,6 +203,7 @@ function ExploreContent() {
     category,
     activity,
     savedOnly,
+    dateNightOnly,
     preferences.savedSpaces,
     accessType,
     selectedFacilities,
@@ -362,6 +372,18 @@ function ExploreContent() {
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setDateNightOnly((v) => !v)}
+                className={`px-2.5 py-1 text-xs font-medium border cursor-pointer transition-colors ${
+                  dateNightOnly
+                    ? "bg-[var(--cg-coral)] text-[var(--cg-ink)] border-[var(--cg-ink)]"
+                    : "bg-[var(--cg-cream)] text-[var(--cg-ink)] border-[var(--cg-border)]"
+                }`}
+              >
+                Date & Anniversary
+              </button>
+
               <button
                 type="button"
                 onClick={() => setSavedOnly((v) => !v)}

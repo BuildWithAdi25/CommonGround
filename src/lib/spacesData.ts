@@ -377,14 +377,23 @@ export const SEED_SPACES: OpenSpace[] = [
     accessType: "Reservable",
     verificationStatus: "Demo Listing",
     accessibilityHighlights: ["Level courtyard entry", "Shaded outdoor tables"],
+    isPartnerBooked: true,
+    featured: true,
+    vibeTags: ["Fairy-Lit Courtyard", "Quiet Corners", "Organic Dining"],
+    bestTimeToVisit: "Golden hour & evening · 18:00–21:30",
     partnerLinks: [
+      // TODO: swap in exact venue URLs
       {
-        label: "Book on Swiggy Dineout",
-        url: "https://www.swiggy.com/restaurants",
+        label: "Reserve on Swiggy Dineout",
+        url: "https://www.swiggy.com/dineout",
+        platform: "swiggy_dineout",
+        ctaNote: "Instant table confirmation",
       },
       {
-        label: "Explore on District",
+        label: "Book on District",
         url: "https://www.district.in/",
+        platform: "district",
+        ctaNote: "Curated evening slots",
       },
     ],
     isDemo: true,
@@ -417,14 +426,23 @@ export const SEED_SPACES: OpenSpace[] = [
     accessType: "Reservable",
     verificationStatus: "Demo Listing",
     accessibilityHighlights: ["Step-free courtyard seating"],
+    isPartnerBooked: true,
+    featured: true,
+    vibeTags: ["Mediterranean Courtyard", "Candlelit Tables", "Date Night"],
+    bestTimeToVisit: "Sunset & dinner · 19:00–22:30",
     partnerLinks: [
+      // TODO: swap in exact venue URLs
       {
-        label: "Book on Swiggy Dineout",
-        url: "https://www.swiggy.com/restaurants",
+        label: "Reserve on Swiggy Dineout",
+        url: "https://www.swiggy.com/dineout",
+        platform: "swiggy_dineout",
+        ctaNote: "Instant table confirmation",
       },
       {
         label: "Book on District",
         url: "https://www.district.in/",
+        platform: "district",
+        ctaNote: "Anniversary & group tables",
       },
     ],
     isDemo: true,

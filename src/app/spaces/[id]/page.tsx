@@ -673,28 +673,77 @@ export default function SpaceDetailPage() {
             </h2>
           </div>
 
-          {space.partnerLinks && space.partnerLinks.length > 0 && (
-            <div className="pt-4 border-t border-[var(--cg-border)] space-y-2">
-              <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
-                Partner Reservations (Date & Dining)
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {space.partnerLinks.map((pl) => (
-                  <a
-                    key={pl.label}
-                    href={pl.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3.5 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-sm tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
-                  >
-                    {pl.label} ↗
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
+          {space.isPartnerBooked ? (
+            <div className="space-y-4">
+              {space.bestTimeToVisit && (
+                <div className="bg-[var(--cg-cream)] border border-[var(--cg-border)] p-3.5 space-y-1">
+                  <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                    Best Time to Visit · Live Crowd
+                  </span>
+                  <p className="text-sm font-semibold text-[var(--cg-ink)]">
+                    {space.bestTimeToVisit}
+                  </p>
+                  <p className="text-xs text-[var(--cg-teal)] font-mono">
+                    {space.currentOccupancy}/{space.capacity} visitors currently
+                  </p>
+                </div>
+              )}
 
-          {confirmedBooking ? (
+              {space.vibeTags && space.vibeTags.length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                    Vibe & Setting
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {space.vibeTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-1 text-xs font-medium bg-[var(--cg-amber)]/20 text-[var(--cg-ink)]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-mono uppercase text-[var(--cg-muted)]">
+                  Comfort Highlights
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {space.amenities.slice(0, 4).map((a) => (
+                    <span
+                      key={a}
+                      className="px-2 py-0.5 text-[11px] bg-[var(--cg-cream)] border border-[var(--cg-border)]"
+                    >
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {space.partnerLinks && space.partnerLinks.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  {space.partnerLinks.map((pl) => (
+                    <a
+                      key={pl.label}
+                      href={pl.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between w-full px-4 py-3 bg-[var(--cg-crimson)] text-[var(--cg-cream)] font-display text-lg tracking-wide hover:bg-[var(--cg-coral)] hover:text-[var(--cg-ink)] transition-colors"
+                    >
+                      <span>{pl.label}</span>
+                      <span>↗</span>
+                    </a>
+                  ))}
+                  <p className="text-[11px] text-[var(--cg-muted)] leading-snug">
+                    You’ll complete your table reservation on the partner platform.
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : confirmedBooking ? (
             <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
               <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
                 <CheckCircle2 className="w-5 h-5" />
