@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Clock, MapPin, Bookmark, Users } from "lucide-react";
 import { OpenSpace } from "@/lib/types";
 import { formatMoney } from "@/lib/plansData";
@@ -44,12 +45,27 @@ export function SpaceCard({
 
   return (
     <article className="group flex flex-col justify-between bg-[var(--cg-surface)] border border-[var(--cg-border)] hover:border-[var(--cg-crimson)] transition-colors overflow-hidden">
-      {/* Editorial Color-Blocked Visual Header */}
+      {/* Editorial Visual Header */}
       <div
-        className="relative h-44 p-5 flex flex-col justify-between text-[var(--cg-cream)]"
+        className="relative h-48 p-5 flex flex-col justify-between text-[var(--cg-cream)] overflow-hidden"
         style={{ backgroundColor: space.accentColor }}
       >
-        <div className="flex items-center justify-between gap-2">
+        {space.images?.[0] && (
+          <>
+            <Image
+              src={space.images[0]}
+              alt={space.name}
+              fill
+              sizes="(max-width: 768px) 100vw, 33vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/15"
+            />
+          </>
+        )}
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <span className="px-2.5 py-0.5 text-[11px] font-medium bg-black/25 backdrop-blur-xs">
             {space.category}
           </span>

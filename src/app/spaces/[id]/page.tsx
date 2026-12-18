@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import {
   Activity,
@@ -336,10 +337,26 @@ export default function SpaceDetailPage() {
     <div className="min-h-screen bg-[var(--cg-cream)]">
       {/* 1. DESTINATION HERO HEADER */}
       <section
-        className="text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12"
+        className="relative text-[var(--cg-cream)] px-6 sm:px-10 lg:px-14 py-12 overflow-hidden"
         style={{ backgroundColor: space.accentColor }}
       >
-        <div className="max-w-7xl mx-auto space-y-6">
+        {space.images?.[0] && (
+          <>
+            <Image
+              src={space.images[0]}
+              alt={space.name}
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/25"
+            />
+          </>
+        )}
+        <div className="relative z-10 max-w-7xl mx-auto space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               href="/explore"
