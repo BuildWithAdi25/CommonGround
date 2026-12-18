@@ -153,26 +153,40 @@ export default function HomePage() {
             ))}
           </div>
 
-          <span className="hidden sm:block text-xs font-mono tracking-widest uppercase [writing-mode:vertical-rl] text-[var(--cg-ink)] font-semibold">
+          <span className="hidden sm:block pt-2 pr-1 text-xs font-mono tracking-widest uppercase [writing-mode:vertical-rl] text-[var(--cg-ink)] font-semibold">
             {activeSpaces.length} OPEN SPACES
           </span>
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           style={{ y: headlineY }}
-          className="relative z-10 my-auto py-6 max-w-5xl"
+          className="relative z-10 my-auto py-6 max-w-5xl md:max-w-[62%]"
         >
-          <h1 className="font-display text-[clamp(3.2rem,9.5vw,8rem)] leading-[0.86] tracking-tight text-[var(--cg-coral)]">
-            FIND YOUR SPACE.
-            <br />
-            <span className="text-[var(--cg-cream)]">PLAN YOUR TIME.</span>
-            <br />
-            <span className="text-[var(--cg-ink)] md:text-[var(--cg-cream)]">
+          <h1 className="font-display text-[clamp(2.8rem,7.2vw,6.8rem)] leading-[0.88] tracking-tight text-[var(--cg-coral)]">
+            <motion.span
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
+              className="block"
+            >
+              FIND YOUR SPACE.
+            </motion.span>
+            <motion.span
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+              className="block text-[var(--cg-cream)]"
+            >
+              PLAN YOUR TIME.
+            </motion.span>
+            <motion.span
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="block text-[var(--cg-cream)]"
+            >
               MAKE IT YOURS.
-            </span>
+            </motion.span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-[var(--cg-cream)]/90 max-w-2xl leading-relaxed">
             Discover verified parks, waterfronts, and civic grounds across{" "}
