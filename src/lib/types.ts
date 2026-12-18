@@ -78,6 +78,8 @@ export const ACTIVITY_CATEGORIES = [
   "Cycling",
   "Picnic",
   "Group Hangout",
+  "Date Night",
+  "Anniversary",
   "Yoga",
   "Sports",
   "Photography",
@@ -134,6 +136,7 @@ export interface OpenSpace {
   entryPrice: string;
   accessType: AccessType;
   verificationStatus: VerificationStatus;
+  partnerLinks?: { label: string; url: string }[];
   accessibilityHighlights: string[];
   capacity: number;
   currentOccupancy: number;

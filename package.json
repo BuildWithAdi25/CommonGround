@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "next": "16.5.1",

@@ -673,6 +673,27 @@ export default function SpaceDetailPage() {
             </h2>
           </div>
 
+          {space.partnerLinks && space.partnerLinks.length > 0 && (
+            <div className="pt-4 border-t border-[var(--cg-border)] space-y-2">
+              <span className="block text-xs font-mono uppercase text-[var(--cg-muted)]">
+                Partner Reservations (Date & Dining)
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {space.partnerLinks.map((pl) => (
+                  <a
+                    key={pl.label}
+                    href={pl.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 bg-[var(--cg-coral)] text-[var(--cg-ink)] font-display text-sm tracking-wide hover:bg-[var(--cg-ink)] hover:text-[var(--cg-cream)] transition-colors"
+                  >
+                    {pl.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {confirmedBooking ? (
             <div className="bg-[var(--cg-cream)] border-2 border-[var(--cg-teal)] p-5 space-y-3">
               <div className="flex items-center gap-2 text-[var(--cg-teal)] font-semibold">
