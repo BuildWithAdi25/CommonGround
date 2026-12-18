@@ -14,7 +14,7 @@ import {
   UserCheck,
   XCircle,
 } from "lucide-react";
-import { SAAS_PLANS } from "@/lib/plansData";
+import { SAAS_PLANS, formatMoney } from "@/lib/plansData";
 import { SaasPlan, Subscription } from "@/lib/types";
 import { useSignals } from "@/components/SignalContext";
 import { CheckoutModal } from "@/components/CheckoutModal";
@@ -22,15 +22,44 @@ import { CheckoutModal } from "@/components/CheckoutModal";
 function PricingInner() {
   const searchParams = useSearchParams();
   const initialAudience =
-    searchParams.get("audience") === "operator" ? "operator" : "visitor";
+    searchParams.get("audience") === "visitor" ? "visitor" : "operator";
 
   const { user, plans, subscriptions, refreshAll } = useSignals();
   const [audience, setAudience] = useState<"visitor" | "operator">(
     initialAudience
   );
+  const [currency, setCurrency] = useState<"INR" | "USD">("INR");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">(
     "monthly"
   );
+
+  const INR_PRICE_MAP: Record<string, { monthly: number; annual: number }> = {
+    "visitor-free": { monthly: 0, annual: 0 },
+    "visitor-plus": { monthly: 199, annual: 1910 },
+    "visitor-pro": { monthly: 499, annual: 4790 },
+    "operator-starter": { monthly: 0, annual: 0 },
+    "operator-growth": { monthly: 1499, annual: 14390 },
+    "operator-enterprise": { monthly: 3999, annual: 38390 },
+  };
+
+  const formatPlanPrice = (plan: SaasPlan) => {
+    if (currency === "INR") {
+      const inr = INR_PRICE_MAP[plan.id];
+      const val = inr
+        ? billingCycle === "monthly"
+          ? inr.monthly
+          : inr.annual
+        : Math.round(
+            (billingCycle === "monthly"
+              ? plan.monthlyPriceUsd
+              : plan.annualPriceUsd) * 80
+          );
+      return formatMoney(val, "INR");
+    }
+    const usd =
+      billingCycle === "monthly" ? plan.monthlyPriceUsd : plan.annualPriceUsd;
+    return formatMoney(usd, "USD");
+  };
   const [checkoutPlan, setCheckoutPlan] = useState<SaasPlan | null>(null);
   const [guestPromptPlan, setGuestPromptPlan] = useState<SaasPlan | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
